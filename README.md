@@ -60,6 +60,6 @@ bash scripts/build_book.sh
 
 ## 参考与许可
 
-结构和版式参考了 [AI by Intuition](https://github.com/CoCoThink/ai-by-intuition)（CoCoThink and contributors，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)），内容重新编写，样式宏有改动。各章方法的原始文献见附录“来源与说明”。
+各章方法的原始文献见附录“来源与说明”。
 
-本仓库自身的许可证尚未选定。公开发布前请补上 LICENSE，并保留上面这段署名。
+本仓库自身的许可证尚未选定。公开发布前请补上 LICENSE。
