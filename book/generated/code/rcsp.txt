@@ -1,0 +1,21 @@
+def pareto_labels(cost, leng, s, t, limit=inf, bound=None):
+    """返回 t 处的全部非支配 (费用, 长度, 路径)，以及 (生成, 保留) 标签数。"""
+    bound = bound or {}                      # bound[v]：v 到 t 的最短长度下界
+    kept = {v: [] for v in cost}
+    heap, made = [(0, 0, (s,))], 1
+    while heap:
+        c, l, path = heappop(heap)
+        v = path[-1]
+        if any(dominates(old[:2], (c, l)) for old in kept[v]):
+            continue
+        kept[v].append((c, l, path))
+        if v == t:
+            continue
+        for w in cost[v]:
+            c2, l2 = c + cost[v][w], l + leng[v][w]
+            if w in path or l2 + bound.get(w, 0) > limit:
+                continue                     # 超长，或肯定会超长
+            if not any(dominates(old[:2], (c2, l2)) for old in kept[w]):
+                heappush(heap, (c2, l2, path + (w,)))
+                made += 1
+    return kept[t], (made, sum(map(len, kept.values())))

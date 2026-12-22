@@ -1,0 +1,126 @@
+\chapterrule
+\section{KSP 技术路线：先备好候选路，再决定谁先走}
+\label{ch:ksp-pipeline}
+
+一百条业务，每条都有几十到上百条路可走，还要配波长。同时决定所有这些事太难，
+业界最常见的办法是把它拆成流水线：先用 K 短路给每条业务备好几条候选，再按某个次序逐条放进网络，最后反复调整。
+这条技术路线叫 \term{ksp}{KSP 路线}（K Shortest Paths）。它快、好懂、容易加规则，本章逐段拆开，看每一段各贡献多少。
+
+\begin{bookfigure}{fig:ksp-pipeline}{KSP 路线的五个环节。前三个得到可行方案，第四个改进它，第五个说明还能改进多少}{五个方框依次相连的流水线图，改进环节有一条返回箭头}
+\begin{tikzpicture}[x=1mm,y=1mm,box/.style={draw=linegray,fill=paper,rounded corners=2pt,align=center,font=\footnotesize,minimum width=25mm,minimum height=14mm},>=stealth]
+\node[box] (a) at (0,0) {① 候选路\\K 短路 + 过滤};
+\node[box] (b) at (31,0) {② 处理次序\\谁先走};
+\node[box] (c) at (62,0) {③ 选路配波长\\首次命中};
+\node[box,fill=blueback] (d) at (93,0) {④ 改进\\换次序／拆装};
+\node[box,fill=greenback] (e) at (124,0) {⑤ 评价\\对照下界};
+\draw[->,thick] (a)--(b);\draw[->,thick] (b)--(c);\draw[->,thick] (c)--(d);\draw[->,thick] (d)--(e);
+\draw[->,thick,flowcolor] (d.south) -- ++(0,-6) -| node[pos=.25,below,font=\footnotesize]{反复} (b.south);
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{前三段：一个可行方案只要不到一毫秒}
+
+\codefile{kspff}{候选路 + 首次命中}
+
+候选路在开始前算好，同一对端点只算一次。处理一条业务时，按从短到长试候选，每条做几次按位与，找到能放的就占用。
+100 条业务用纯 Python 也只要零点几毫秒，所以后面的改进环节可以把它当作一个函数，反复调用成千上万次。
+\textbf{这条路线的威力就来自这里：评价一个完整方案极其便宜。}
+
+回到六条业务。按到达次序，$K=1$ 拒绝 2 条，$K=2$ 全部放下但总长 73。
+
+\subsection{$K$ 取多大？次序怎样排？}
+
+在 NSFNET 上放 100 条业务，每根光纤 16 个波长。括号里是已放业务的总长：
+\begin{booktable}
+\input{generated/tab-ksp-nsf}
+\end{booktable}
+从 $K=1$ 到 $K=3$，拒绝数从 18 降到 8；到 $K=5$ 没有再降，总长反而增加；$K=8$ 又少拒 2 条，每条却绕得更远。
+\textbf{候选不是越多越好：首次命中只顾眼前，给它更多选择，它也会更早地绕远路，占掉后来者的资源。}
+
+比较三列。短业务优先略好于到达次序，长业务优先最差，拒绝 18 条：长业务占用的光纤多，先放它们会堵住一大片。
+这只是这组数据的结论。如果长业务的收益更高，或者短业务多半有路可绕，结论就可能反过来。
+\rerun{ksp-nsf}
+
+配波长也有几种规则。首次命中取最小编号；\textbf{最常用优先}取全网已用得最多的波长，效果相近，但要维护全网统计；
+\textbf{随机}和\textbf{最少用优先}把占用摊开，容易让长业务找不到处处空闲的波长，一般较差。没有特别理由时，用首次命中。
+
+\subsection{第四段之一：只调整次序}
+
+固定候选路和首次命中规则，方案就完全由处理次序决定。六条业务共有 $6!=720$ 种次序，全部试一遍：
+%@ [f"$K=2$ 时 {sum(len(ksp_first_fit(L,candidate_routes(L,DEMANDS,2),W,o)[0])==6 for o in permutations(DEMANDS))} 种", f"$K=3$ 时 {sum(len(ksp_first_fit(L,candidate_routes(L,DEMANDS,3),W,o)[0])==6 for o in permutations(DEMANDS))} 种"]
+$K=2$ 时 140 种能全部放下，$K=3$ 时 384 种，最好的总长都是 53，也就是最优值。
+所以，与其设计复杂的放置规则，不如\textbf{在次序上做邻域搜索}：
+
+\codefile{ordersearch}{次序上的邻域搜索：多数时候把被拒的业务往前提}
+
+搜索空间是排列，邻域是“把一条业务提前”，每个邻居都重放一遍全部业务。
+任何次序都对应一个可行方案，永远不用处理冲突，这是它最省心的地方。
+以拒绝数和总长作字典序比较，相等的也接受，便于在平台上走动。
+
+它的弱点是牵一发动全身：前面挪动一条，后面所有业务都可能换路，好的局部难以保留。
+另外，有些好方案\textbf{没有任何次序}能产生：若最优方案要求某条业务放着空闲的短路不走、主动让路，首次命中永远不会这样做。
+
+\subsection{第四段之二：拆掉一片，重新放}
+
+ALNS 直接在方案上操作，只动一部分业务：
+
+\codefile{rwalns}{用于 RWA 的破坏—修复}
+
+\begin{itemize}
+\item \textbf{拆。}多数时候挑一条被拒的业务，沿它的某条候选路，随机拆掉 3 到 10 条挡路的业务。这是“拆相关的”在这里的样子。
+\item 其余时候围绕一条已放业务拆，用来缩短总长。
+\item \textbf{装。}把待放的业务打乱次序，逐条首次命中。
+\item \textbf{接受。}目标为 $100\times$ 拒绝数 $+$ 总长，按模拟退火规则接受。
+\end{itemize}
+拒绝一条业务相当于多走 100，绕路的代价很少超过它，所以算法会优先救回被拒的业务。
+
+\subsection{每一段各贡献多少？}
+
+\begin{booktable}
+\input{generated/tab-pipeline}
+\end{booktable}
+%@ [f"{100*EXP['rwa'][1]['ksp']['1'][0][0]+EXP['rwa'][1]['ksp']['1'][0][1]:,}", "拒绝数降到 0" if min(EXP['rwa'][1]['alns'])[0]==0 else "错"]
+从 3,540 开始，多备候选降到 3,083；在次序上搜索 500 轮降到 2,719；ALNS 4000 轮把拒绝数降到 0，目标 2,469。
+下界是 2,448，差距不到 1\%。
+三个随机种子的结果是 2,469、2,475、2,470，说明结果稳定。
+%@ "是 " + "、".join(f"{100*a+b:,}" for a,b in EXP['rwa'][1]['alns'])
+\rerun{pipeline}
+
+“再用分层图搜索补漏”一行提前用到了下一章的方法：对被拒的业务不限候选，直接在当前网络里搜索。它救回了 5 条，但绕路很长，总长明显增加。
+
+\begin{idea}
+改进环节带来的收益，远大于在前三段里精心挑选规则。
+先把前三段写简单、写快，再把时间留给第四段；第五段告诉你什么时候可以停。
+\end{idea}
+
+\subsection{换成 RSA，几乎不用改}
+
+每根光纤 64 个频隙，每条业务随机需要 2 到 4 个连续频隙。只需把首次命中换成“找连续的几格”。
+括号里是被拒业务合计需要的频隙数：
+\begin{booktable}
+\input{generated/tab-rsa}
+\end{booktable}
+$K=5$ 时，按到达次序只拒绝 1 条，先放宽业务反而拒绝 3 条。各种次序规则在 RSA 上同样没有稳定的赢家，
+这再次说明应当搜索次序，而不是争论用哪条规则。
+\rerun{rsa}
+
+加入调制格式后，每条候选路按长度决定需要几格，短的候选更省，候选的排序应改为按“格数 $\times$ 跳数”从小到大。
+
+\subsection{工程上常加的规则}
+
+\begin{itemize}
+\item \textbf{过滤候选。}超过传输距离的路直接去掉；与已有候选重叠过多的跳过。
+\item \textbf{必经与禁止。}禁止经过的节点从图里删掉再求 K 短路；必经的用\chapref{bellman-held-karp-worked}的做法。
+\item \textbf{主备保护。}候选从单条路换成一对分离路，两条路各自配波长，都成功才算放下。
+\item \textbf{均衡负载。}边长改为“长度 $+$ 过路费”，过路费取自\chapref{column-generation}，候选会自动避开瓶颈。
+\item \textbf{动态场景。}只保留前三段，一条业务一次，毫秒内完成；空闲时再用第四段整理碎片。
+\end{itemize}
+
+\subsection{它的盲区}
+
+候选路在看到占用情况\textbf{之前}就定下了。五条候选都被堵住，并不代表无路可走；
+候选又常常挤在同几根光纤上，$K$ 加大也未必能绕开。
+还有一类要求，候选路根本表达不了：在途中的某一站再生信号，顺便换一个波长。
+下一章的路线把搜索和占用放在一起，正好补上这两处。
+
+\chapterchecks{ksp-pipeline}

@@ -1,0 +1,16 @@
+def layered_route(adj, free, W, s, t, reach=inf, regen=(), price=1, must=(), stats=None):
+    """返回 (代价, [(节点, 波长), ...])；代价 = 长度 + price × 再生次数。"""
+    bit = {v: 1 << i for i, v in enumerate(adj)}
+    need = sum(bit[v] for v in must)
+    critical, made, rounds = bit[s], 0, 0         # 要紧的城市：不许重复经过
+    while True:
+        cost, path, n = layer_search(adj, free, W, s, t, reach, regen, price,
+                                     bit, need, critical)
+        made, rounds = made + n, rounds + 1
+        cities = physical(path) if path else ()
+        twice = sum(bit[v] for v in set(cities) if cities.count(v) > 1)
+        if not twice:                             # 松弛解没有走回头路，它就是最优解
+            if stats is not None:
+                stats.update(made=made, rounds=rounds)
+            return cost, path
+        critical |= twice                         # 只收紧出问题的城市，再搜一遍

@@ -1,0 +1,17 @@
+def astar(adj, s, t, h):
+    dist, prev = {s: 0}, {}
+    done, order = set(), []
+    heap = [(h(s), s)]                       # 键：已走 + 预计还要走
+    while heap:
+        _, u = heappop(heap)
+        if u in done:
+            continue
+        done.add(u)
+        order.append(u)
+        if u == t:
+            break
+        for v, w in adj[u].items():
+            if v not in done and dist[u] + w < dist.get(v, inf):
+                dist[v], prev[v] = dist[u] + w, u
+                heappush(heap, (dist[v] + h(v), v))
+    return dist, prev, order

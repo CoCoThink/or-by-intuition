@@ -1,0 +1,79 @@
+\section{来源与说明}\label{app:sources}
+正文、图、例题和代码为本书独立编写。下面列出各章方法的原始文献，供深入阅读。
+论文的作者、标题、卷期和页码于 2026 年 12 月 21 日至 22 日与 Crossref 书目数据核对；专著未经同样的核对，单独注明。
+
+\newcommand{\src}[2]{\item #1\ \href{https://doi.org/#2}{\nolinkurl{doi:#2}}}
+\begingroup\small\setlist[itemize]{itemsep=2pt,topsep=2pt}
+
+\subsection*{建模、对偶与整数规划}
+\begin{itemize}
+\src{A. H. Land, A. G. Doig. An Automatic Method of Solving Discrete Programming Problems. \textit{Econometrica} 28(3), 1960. 分支定界。}{10.2307/1910129}
+\src{G. B. Dantzig, P. Wolfe. Decomposition Principle for Linear Programs. \textit{Operations Research} 8(1):101–111, 1960. 列生成的来源之一。}{10.1287/opre.8.1.101}
+\src{C. Barnhart et al. Branch-and-Price: Column Generation for Solving Huge Integer Programs. \textit{Operations Research} 46(3):316–329, 1998.}{10.1287/opre.46.3.316}
+\end{itemize}
+
+\subsection*{最短路与堆}
+\begin{itemize}
+\src{E. W. Dijkstra. A note on two problems in connexion with graphs. \textit{Numerische Mathematik} 1:269–271, 1959.}{10.1007/BF01386390}
+\src{R. Bellman. On a routing problem. \textit{Quarterly of Applied Mathematics} 16(1):87–90, 1958.}{10.1090/qam/102435}
+\src{P. E. Hart, N. J. Nilsson, B. Raphael. A Formal Basis for the Heuristic Determination of Minimum Cost Paths. \textit{IEEE Trans. Systems Science and Cybernetics} 4(2):100–107, 1968. A*。}{10.1109/TSSC.1968.300136}
+\src{J. Y. Yen. Finding the $K$ Shortest Loopless Paths in a Network. \textit{Management Science} 17(11):712–716, 1971.}{10.1287/mnsc.17.11.712}
+\src{R. B. Dial. Algorithm 360: Shortest-path forest with topological ordering. \textit{Communications of the ACM} 12(11):632–633, 1969. 桶队列。}{10.1145/363269.363610}
+\src{M. L. Fredman, R. E. Tarjan. Fibonacci heaps and their uses in improved network optimization algorithms. \textit{Journal of the ACM} 34(3):596–615, 1987.}{10.1145/28869.28874}
+\src{M. L. Fredman, R. Sedgewick, D. D. Sleator, R. E. Tarjan. The pairing heap: A new form of self-adjusting heap. \textit{Algorithmica} 1:111–129, 1986.}{10.1007/BF01840439}
+\src{D. H. Larkin, S. Sen, R. E. Tarjan. A Back-to-Basics Empirical Study of Priority Queues. \textit{ALENEX}, 61–72, 2014. 多种堆的实测比较，预印本见 \href{https://arxiv.org/abs/1403.0252}{arXiv:1403.0252}。}{10.1137/1.9781611973198.7}
+\src{R. E. Tarjan. Efficiency of a Good But Not Linear Set Union Algorithm. \textit{Journal of the ACM} 22(2):215–225, 1975. 并查集。}{10.1145/321879.321884}
+\end{itemize}
+
+\subsection*{带约束的路由}
+\begin{itemize}
+\src{J. W. Suurballe. Disjoint paths in a network. \textit{Networks} 4(2):125–145, 1974.}{10.1002/net.3230040204}
+\src{J. W. Suurballe, R. E. Tarjan. A quick method for finding shortest pairs of disjoint paths. \textit{Networks} 14(2):325–336, 1984.}{10.1002/net.3230140209}
+\item R. Bhandari. \textit{Survivable Networks: Algorithms for Diverse Routing}. Kluwer, 1999.（专著，未与书目数据库核对）
+\src{G. Y. Handler, I. Zang. A dual algorithm for the constrained shortest path problem. \textit{Networks} 10(4):293–309, 1980.}{10.1002/net.3230100403}
+\src{G. Righini, M. Salani. New dynamic programming algorithms for the resource constrained elementary shortest path problem. \textit{Networks} 51(3):155–170, 2008. 递减状态空间松弛。}{10.1002/net.20212}
+\src{A. Jüttner, B. Szviatovski, I. Mécs, Z. Rajkó. Lagrange relaxation based method for the QoS routing problem. \textit{IEEE INFOCOM}, vol. 2:859–868, 2001. 割线法 LARAC。}{10.1109/INFCOM.2001.916277}
+\src{R. Bellman. Dynamic Programming Treatment of the Travelling Salesman Problem. \textit{Journal of the ACM} 9(1):61–63, 1962.}{10.1145/321105.321111}
+\src{M. Held, R. M. Karp. A Dynamic Programming Approach to Sequencing Problems. \textit{Journal of SIAM} 10(1):196–210, 1962.}{10.1137/0110015}
+\src{M. Held, R. M. Karp. The Traveling-Salesman Problem and Minimum Spanning Trees. \textit{Operations Research} 18(6):1138–1162, 1970. 1-树界。}{10.1287/opre.18.6.1138}
+\src{M. Held, R. M. Karp. The traveling-salesman problem and minimum spanning trees: Part II. \textit{Mathematical Programming} 1:6–25, 1971. 次梯度上升。}{10.1007/BF01584070}
+\src{M. L. Fisher. The Lagrangian Relaxation Method for Solving Integer Programming Problems. \textit{Management Science} 27(1):1–18, 1981. 综述。}{10.1287/mnsc.27.1.1}
+\end{itemize}
+
+\subsection*{启发式与多目标}
+\begin{itemize}
+\src{G. A. Croes. A Method for Solving Traveling-Salesman Problems. \textit{Operations Research} 6(6):791–812, 1958. 2-opt。}{10.1287/opre.6.6.791}
+\src{S. Kirkpatrick, C. D. Gelatt, M. P. Vecchi. Optimization by Simulated Annealing. \textit{Science} 220(4598):671–680, 1983.}{10.1126/science.220.4598.671}
+\src{F. Glover. Tabu Search—Part I. \textit{ORSA Journal on Computing} 1(3):190–206, 1989.}{10.1287/ijoc.1.3.190}
+\src{F. Glover. Tabu Search—Part II. \textit{ORSA Journal on Computing} 2(1):4–32, 1990.}{10.1287/ijoc.2.1.4}
+\src{P. Shaw. Using Constraint Programming and Local Search Methods to Solve Vehicle Routing Problems. \textit{CP'98}, LNCS:417–431, 1998. 大邻域搜索。}{10.1007/3-540-49481-2_30}
+\src{S. Ropke, D. Pisinger. An Adaptive Large Neighborhood Search Heuristic for the Pickup and Delivery Problem with Time Windows. \textit{Transportation Science} 40(4):455–472, 2006.}{10.1287/trsc.1050.0135}
+\src{K. Deb, A. Pratap, S. Agarwal, T. Meyarivan. A fast and elitist multiobjective genetic algorithm: NSGA-II. \textit{IEEE Trans. Evolutionary Computation} 6(2):182–197, 2002.}{10.1109/4235.996017}
+\end{itemize}
+
+\subsection*{光网络}
+\begin{itemize}
+\src{I. Chlamtac, A. Ganz, G. Karmi. Lightpath communications: an approach to high bandwidth optical WAN's. \textit{IEEE Trans. Communications} 40(7):1171–1182, 1992.}{10.1109/26.153361}
+\src{C. Chen, S. Banerjee. A new model for optimal routing and wavelength assignment in wavelength division multiplexed optical networks. \textit{IEEE INFOCOM}, vol. 1:164–171, 1996. 分层图模型。}{10.1109/infcom.1996.497890}
+\src{S. Xu, L. Li, S. Wang. Dynamic routing and assignment of wavelength algorithms in multifiber wavelength division multiplexing networks. \textit{IEEE JSAC} 18(10):2130–2137, 2000. 分层图上的动态选路；2010 年有一份更正（doi:10.1109/jsac.2010.101211）。}{10.1109/49.887932}
+\src{R. Andersen, F. Chung, A. Sen, G. Xue. On disjoint path pairs with wavelength continuity constraint in WDM networks. \textit{IEEE INFOCOM}, 524–535, 2004. 波长一致下分离光路的难度。}{10.1109/infcom.2004.1354524}
+\src{S. Ramamurthy, L. Sahasrabuddhe, B. Mukherjee. Survivable WDM mesh networks. \textit{Journal of Lightwave Technology} 21(4):870–883, 2003. 专用保护与共享保护。}{10.1109/JLT.2002.806338}
+\src{S. Chen, I. Ljubić, S. Raghavan. The regenerator location problem. \textit{Networks} 55(3):205–220, 2010. 再生器选址。}{10.1002/net.20366}
+\src{K. Zhu, B. Mukherjee. Traffic grooming in an optical WDM mesh network. \textit{IEEE JSAC} 20(1):122–133, 2002. 业务疏导的模型与启发式。}{10.1109/49.974667}
+\src{M. Jinno et al. Spectrum-efficient and scalable elastic optical path network. \textit{IEEE Communications Magazine} 47(11):66–73, 2009. 弹性光网络。}{10.1109/MCOM.2009.5307468}
+\src{K. Christodoulopoulos, I. Tomkos, E. A. Varvarigos. Elastic Bandwidth Allocation in Flexible OFDM-Based Optical Networks. \textit{Journal of Lightwave Technology} 29(9):1354–1366, 2011. RSA 的模型与启发式。}{10.1109/JLT.2011.2125777}
+\src{S. Talebi et al. Spectrum management techniques for elastic optical networks: A survey. \textit{Optical Switching and Networking} 13:34–48, 2014. RSA 综述。}{10.1016/j.osn.2014.02.003}
+\end{itemize}
+\endgroup
+
+\subsection*{关于分层图路线}
+\chapref{layered-search}的内核由公开方法组合而成：分层图模型（Chen 与 Banerjee、Xu 等）、资源约束最短路的多标签算法、只对重复经过的城市收紧的松弛（Righini 与 Salani），以及按当前占用逐条搜索的动态选路。
+“内核加外围”的划分是本书的组织方式。
+
+\subsection*{关于数据}
+六城网与六条业务由本书设计，目的是让每种算法都能在同一张图上表现出差别，不代表真实网络。
+调制格式的距离上限是示意数值。NSFNET 的拓扑为常见的 14 节点 21 链路版本，长度取整。
+
+\subsection*{关于版式}
+书的结构和版式参考了 \href{https://github.com/CoCoThink/ai-by-intuition}{AI by Intuition}（CoCoThink and contributors，\href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}），
+包括部分开篇与收尾、章末自测、题库与解答的组织方式，以及由脚本生成并核对数字的做法。内容为重新编写，样式宏有改动。

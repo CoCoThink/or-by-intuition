@@ -1,0 +1,12 @@
+def bellman_ford(adj, s):
+    dist, prev = {s: 0}, {}
+    for _ in range(len(adj)):
+        changed = False
+        for u in adj:
+            for v, w in adj[u].items():
+                if u in dist and dist[u] + w < dist.get(v, inf):
+                    dist[v], prev[v] = dist[u] + w, u
+                    changed = True
+        if not changed:
+            return dist, prev
+    raise ValueError('图中有从起点可达的负环')

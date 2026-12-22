@@ -1,0 +1,82 @@
+\chapterrule
+\section{Bellman–Held–Karp：必须经过这几座城市，次序怎么定？}
+\label{ch:bellman-held-karp}
+
+巡检车从 A 出发，要到 B、C、E 三座机房各停一次，最后到 F 交车，途中可以重复路过任何城市。怎样走最短？
+机房只有三座时可以逐个试；到了二十座，每秒试十亿种次序也要七十多年。
+本章的算法把它降到几分钟以内，关键是看出许多次序里藏着相同的子问题。
+
+\subsection{先把地图压缩成一张距离表}
+
+途中经过哪些城市无所谓，要紧的是必停点之间最短走多远。所以先对每座城市各跑一次 Dijkstra，得到\term{closure}{度量闭包}：
+\begin{booktable}
+\input{generated/tab-closure}
+\end{booktable}
+之后只需决定必停点的次序，相邻两点之间按最短路走，展开即可。
+\rerun{closure}
+
+\subsection{就近走，常常不是最好}
+
+三个必停点有 $3!=6$ 种次序，全部列出：
+\begin{booktable}
+\input{generated/tab-orders}
+\end{booktable}
+%@ [f"总长 {nearest_neighbor(closure(L)[0],'A','F',('B','C','E'))[0]}", f"最优是 {bhk(closure(L)[0],'A','F',('B','C','E'))[0]}"]
+每次都去最近的一座，走的是 A–B–E–C–F，总长 22；最优是 20，次序为 A–B–C–E–F。
+就近策略在 B 处选了 E（6），没选 C（9），省下的 3 在后面加倍还了回去。
+\rerun{orders}
+
+\subsection{不同的次序，结尾要算的是同一件事}
+
+假设必停点更多，比较两条走到一半的路线：
+\[
+A\to B\to C\to E\to\cdots,\qquad A\to C\to B\to E\to\cdots
+\]
+它们已经访问的集合都是 $\{B,C,E\}$，现在都停在 E。从这里往后，还要去哪些地方、怎样去最短，\textbf{两者面对的问题完全一样}。
+所以只需保留前半段较短的那条：前者 $3+9+5=17$，后者 $6+9+6=21$，后者可以立刻放弃，不论后面还有多少城市。
+
+这样，前半段的全部信息浓缩成两样：\textbf{去过哪些点（不计次序），现在停在哪}。
+令
+\begin{equation}
+f(S,v)=\text{从起点出发，恰好访问过集合 }S\text{ 中的点、最后停在 }v\in S\text{ 的最短长度。}
+\label{eq:bhk-state}
+\end{equation}
+倒数第二个点只能是 $S$ 中除 $v$ 外的某个 $u$，逐个试过去取最小：
+\begin{equation}
+f(S,v)=\min_{u\in S\setminus\{v\}}\big[f(S\setminus\{v\},u)+D_{uv}\big],\qquad f(\{v\},v)=D_{sv}.
+\label{eq:bhk}
+\end{equation}
+最后补上到终点的一段：$\min_{v}\,[f(\text{全部},v)+D_{vt}]$。
+这就是 \term{bhk}{Bellman–Held–Karp 算法}，由 Bellman 与 Held、Karp 在 1962 年分别提出。它是\textbf{动态规划}：先解小集合，再用小集合的答案拼出大集合的。
+
+\codefile{bhk}{Bellman–Held–Karp，附带倒推路线}
+
+\subsection{从阶乘降到指数}
+
+$k$ 个必停点有 $2^k$ 个子集，每个子集最多 $k$ 种结尾，每个状态试 $k$ 种上一点，总计算量是 $k^22^k$ 的量级：
+\begin{booktable}
+\input{generated/tab-bhk-growth}
+\end{booktable}
+$k=20$ 时，全部次序有 $2.4\times10^{18}$ 种，每秒检查十亿种也要七十多年；动态规划只需约 $4\times10^8$ 步，几秒到几分钟就能完成。
+它仍是指数增长，$k$ 每加 1，时间和内存都翻一倍多。
+通常先耗尽的是内存：$k=20$ 约有一千万个状态，$k=30$ 就超过一百六十亿。
+
+所以 BHK 的适用范围很清楚：\textbf{必停点不超过二十来个时，它又简单又精确；再多就需要分支割平面或启发式。}
+
+\subsection{它能解决哪些变化？}
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{42mm}X@{}}
+\toprule
+问题 & 怎样改\\\midrule
+绕一圈回到起点（旅行商问题） & 终点取为起点\\
+必停点有先后要求 & 若 $v$ 必须在 $u$ 之后，则只允许 $u\in S$ 的状态 $f(S,v)$\\
+不指定终点 & 最后一步直接取 $\min_vf(\text{全部},v)$\\
+有时间窗 & 长度换成到达时刻，早到就等，晚到作废；只求最早到达时仍然正确\\
+每个必停点只能选一组中的一个 & 集合记录“哪些组已访问”，结尾仍记录具体的点\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+判断能否套用，只需问一句：知道去过哪些点、现在停在哪，是否就足以决定后面的最优走法？
+
+\chapterchecks{bellman-held-karp}

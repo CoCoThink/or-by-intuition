@@ -1,0 +1,9 @@
+def descend(D, tour, moves):
+    """最速下降：每轮扫完整个邻域，走最好的一步；没有改进就停。"""
+    now, history = tour_length(D, tour), []
+    while True:
+        value, name, nxt = min((tour_length(D, t), m, t) for m, t in moves(tour))
+        history.append((now, tour, value, name))
+        if value >= now:
+            return now, tour, history
+        now, tour = value, nxt

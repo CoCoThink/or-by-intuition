@@ -1,0 +1,13 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}ccccl@{}}
+\toprule
+次序 & 状态 & 键 & (代价, 本段长) & 扩展出的标签\\\midrule
+1 & (A, $\lambda_1$) & 12 & (0, 0) & (C, $\lambda_1$)(6, 6)\\
+2 & (A, $\lambda_2$) & 12 & (0, 0) & (B, $\lambda_2$)(3, 3)，(C, $\lambda_2$)(6, 6)\\
+3 & (B, $\lambda_2$) & 12 & (3, 3) & (B, $\lambda_1$)(4, 0)，(B, $\lambda_2$)(4, 0)\\
+4 & (B, $\lambda_1$) & 13 & (4, 0) & (D, $\lambda_1$)(10, 6)，(E, $\lambda_1$)(10, 6)\\
+5 & (B, $\lambda_2$) & 13 & (4, 0) & 无处可走\\
+6 & (E, $\lambda_1$) & 13 & (10, 6) & (C, $\lambda_1$)(15, 11)，(F, $\lambda_1$)(13, 9)，(E, $\lambda_1$)(11, 0)，(E, $\lambda_2$)(11, 0)\\
+7 & (F, $\lambda_1$) & 13 & (13, 9) & 到达终点，停\\
+\bottomrule
+\end{tabular}}

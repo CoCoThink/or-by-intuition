@@ -1,0 +1,191 @@
+% 版式：字体、颜色、标题、教学框与图表宏。
+% 视觉风格改编自 AI by Intuition（CoCoThink and contributors，CC BY 4.0），宏重新编写。
+\usepackage[a4paper,top=22mm,bottom=23mm,left=23mm,right=23mm,headheight=29pt]{geometry}
+\usepackage{fontspec}
+\setCJKmainfont{Noto Serif CJK SC}
+\setCJKsansfont{Noto Sans CJK SC}
+\setCJKmonofont{Noto Sans CJK SC}
+\setmainfont{Noto Serif}
+\setsansfont{Noto Sans}
+\setmonofont{Noto Sans Mono}[Scale=.92]
+\newfontfamily\symboliconfont{Noto Sans Symbols2}
+% 短横线与省略号按西文处理，路径 A–B–E–F 才不会被撑开
+\ltjdefcharrange{50}{"2013}
+\ltjdefcharrange{51}{"2190-"2193,"2460-"2473,"2605}
+\ltjsetparameter{jacharrange={-50,+51}}
+\usepackage{amsmath,amssymb,mathtools,cancel}
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx,longtable,array,multirow}
+\usepackage{enumitem,etoolbox,graphicx,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,shapes.geometric,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr,needspace,fancyvrb,caption,xurl}
+\usepackage{hyperref}
+\urlstyle{same}
+\captionsetup{font=small,labelfont=bf,justification=centering,skip=5pt,hypcap=false}
+\hyphenpenalty=10000 \exhyphenpenalty=10000 \emergencystretch=2em
+
+% ---- 颜色：每种颜色只担任一种角色，图中同时用线型或文字标明 ----
+\definecolor{ink}{HTML}{172A40}
+\definecolor{blue}{HTML}{147CA3}
+\definecolor{teal}{HTML}{00645B}
+\definecolor{orange}{HTML}{C27A31}
+\definecolor{paper}{HTML}{F3F7FA}
+\definecolor{linegray}{HTML}{D8E3EB}
+\definecolor{muted}{HTML}{5B6F80}
+\definecolor{blueback}{HTML}{EAF5F9}
+\definecolor{orangeback}{HTML}{FCF5E9}
+\definecolor{greenback}{HTML}{EAF7F3}
+\definecolor{lavender}{HTML}{F3EFF9}
+\definecolor{purple}{HTML}{786398}
+\definecolor{flowcolor}{HTML}{485875}
+\definecolor{datacolor}{HTML}{A22E65}
+\color{ink}
+\hypersetup{unicode=true,bookmarksnumbered=true,bookmarksdepth=2,linktoc=all,
+  pdfdisplaydoctitle=true,colorlinks=true,linkcolor=blue,urlcolor=blue,
+  pdftitle={OR by Intuition：从一条最短路到一张光网络},pdfauthor={OR by Intuition},
+  pdfsubject={用可手算的例子理解精确算法、启发式算法与光网络路由}}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{3.5pt}
+\linespread{1.18}
+\setlist[itemize]{leftmargin=2.0em,itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=2.0em,itemsep=2pt,topsep=4pt}
+\numberwithin{equation}{section}
+
+% ---- 页眉与标题 ----
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\sectionmark}[1]{\markright{第\thesection 章 · #1}}
+\renewcommand{\subsectionmark}[1]{}
+\fancyhead[L]{\parbox[b]{.38\headwidth}{\raggedright\sffamily\footnotesize\color{muted}\nouppercase{\leftmark}}}
+\fancyhead[R]{\parbox[b]{.58\headwidth}{\raggedleft\sffamily\footnotesize\color{muted}\nouppercase{\rightmark}}}
+\fancyfoot[C]{\sffamily\footnotesize\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height \headrulewidth\hfill}}
+\ctexset{
+  part={name={第,部分},number=\chinese{part},format=\sffamily\raggedright\color{ink},
+    nameformat=\large\bfseries\color{blue},titleformat=\huge\bfseries,aftername=\par\vspace{4mm},
+    beforeskip=0pt,afterskip=8mm},
+  section={name={第,章},number=\arabic{section},format=\sffamily\LARGE\bfseries\color{ink}\raggedright,
+    numberformat=\color{blue},nameformat=\color{blue},aftername=\hspace{0.7em},
+    beforeskip=22pt,afterskip=9pt,indent=0pt},
+  subsection={format=\sffamily\large\bfseries\color{ink}\raggedright,numberformat=\color{blue},
+    aftername=\hspace{0.7em},beforeskip=12pt,afterskip=6pt,indent=0pt}}
+\renewcommand{\thesection}{\arabic{section}}
+\AddToHook{cmd/subsection/before}{\Needspace{4\baselineskip}}
+% 章与章接排；同页还有上一章内容时画一条分隔线。
+\newcommand{\chapterrule}{\Needspace{.34\textheight}\par
+  \ifdim\pagetotal>0pt\medskip\noindent{\color{linegray}\rule{\linewidth}{.55pt}}\par\nobreak\fi}
+
+% ---- 教学框 ----
+\tcbset{bookbase/.style={enhanced,breakable,arc=2mm,left=4mm,right=4mm,top=2.5mm,bottom=2.5mm,
+  fonttitle=\sffamily\bfseries,coltitle=ink}}
+\newtcolorbox{idea}[1][]{bookbase,colback=lavender,colframe=lavender,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{purple},title={{\symboliconfont ◆} 直觉},#1}
+\newtcolorbox{example}[1][]{bookbase,colback=paper,colframe=linegray,boxrule=0pt,
+  borderline west={2.5pt}{0pt}{blue},title={{\symboliconfont ▸} 动手算},#1}
+\newtcolorbox{warningbox}[1][]{bookbase,colback=paper,colframe=linegray,boxrule=.6pt,
+  borderline west={1.6pt}{0pt}{orange},title={! 注意},#1}
+\newtcolorbox{proofbox}[1][]{bookbase,colback=white,colframe=linegray,boxrule=.6pt,
+  title={{\symboliconfont ★} 选读：为什么成立},#1}
+
+% ---- 图：标题与标签随图同页；第三个参数是一句替代文字，供编辑与检查使用 ----
+\newenvironment{bookfigure}[3]{%
+  \gdef\figlabel{#1}\gdef\figcaption{#2}%
+  \par\smallskip\noindent\begin{minipage}{\linewidth}\centering}{%
+  \par\captionof{figure}{\figcaption}\label{\figlabel}\end{minipage}\par\smallskip}
+\newenvironment{booktable}{\par\smallskip\begin{center}\small\renewcommand{\arraystretch}{1.12}}{\end{center}\par}
+
+% ---- 代码：由 build_generated.py 从 scripts/orbook 中按区域抽取 ----
+\newcommand{\codefile}[2]{%
+\begin{tcolorbox}[bookbase,colback=white,colframe=linegray,boxrule=.6pt,left=3mm,right=2mm,lines before break=8,
+  title={代码：#2}]
+\VerbatimInput[fontsize=\fontsize{8.6}{11.6}\selectfont,commandchars=none]{generated/code/#1.txt}
+\end{tcolorbox}}
+\newcommand{\rerun}[1]{\par\noindent{\footnotesize\color{muted}复算：\texttt{python3 scripts/show.py #1}}\par}
+
+% ---- 交叉引用 ----
+\newcommand{\chapref}[1]{\hyperref[ch:#1]{第~\ref*{ch:#1}~章}}
+\newcommand{\mapchapter}[2]{\hyperref[ch:#1]{第~\ref*{ch:#1}~章 · #2}}
+\newcommand{\term}[2]{\phantomsection\label{term:#1}\textbf{#2}}
+\newcommand{\eyebrow}[1]{{\sffamily\bfseries\footnotesize\color{blue}#1}}
+
+% ---- 章末自测：题目来自 book/exercises/<章>.tex ----
+\newcommand{\chapterchecks}[1]{\par\Needspace{5\baselineskip}
+\begin{tcolorbox}[bookbase,colback=white,colframe=linegray,boxrule=.7pt,arc=1.5mm,
+  borderline west={2pt}{0pt}{ink},fontupper=\small,title={读完自测}]
+\phantomsection\label{check:#1}\listchecks{#1}
+\end{tcolorbox}
+\par\nobreak\noindent{\footnotesize\color{muted}\hyperref[answer:#1]{自测解答：第~\pageref*{answer:#1}~页}\quad
+\hyperref[bank:#1]{更多练习：第~\pageref*{bank:#1}~页}}\par\smallskip}
+
+% ---- 部分开篇与收尾 ----
+\newcommand{\partcrumb}[2]{\ifnum#1=\value{part}\relax{\bfseries\color{blue}#1\,#2（你在这里）}\else#1\,#2\fi}
+\newcommand{\partbreadcrumb}{\par\smallskip\noindent{\footnotesize\sffamily\color{muted}\textbf{全书路线}\enspace
+\partcrumb{1}{建模}\,›\,\partcrumb{2}{最短路}\,›\,\partcrumb{3}{带约束的路由}\,›\,\partcrumb{4}{启发式}\,›\,\partcrumb{5}{光网络}}\par}
+\newcommand{\partentry}[4]{%
+\begin{tcolorbox}[enhanced,colback=paper,colframe=linegray,boxrule=.5pt,arc=2mm,left=5mm,right=5mm,top=3mm,bottom=3mm]
+{\sffamily\footnotesize\bfseries\color{muted}为什么从这里开始}\par #1\end{tcolorbox}
+\begin{tcolorbox}[enhanced,colback=blueback,colframe=linegray,boxrule=.5pt,arc=2mm,left=5mm,right=5mm,top=3mm,bottom=3mm]
+{\sffamily\bfseries 先想一想}\enspace{\footnotesize\color{muted}凭直觉答就行，本部分末尾给出答案。}\par #2\end{tcolorbox}
+\noindent{\sffamily\bfseries\color{blue}学完你能做到}\par\nobreak
+\begin{itemize}[itemsep=1pt,topsep=2pt]#3\end{itemize}
+\par\medskip\noindent{\sffamily\large\bfseries\color{blue}本部分地图}\par\smallskip
+\begingroup\small\renewcommand{\arraystretch}{1.5}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{50mm}>{\raggedright\arraybackslash}X@{}}
+\toprule 章节入口 & 本章核心问题\\\midrule #4 \bottomrule\end{tabularx}\endgroup
+\partbreadcrumb}
+\newcommand{\partexit}[3]{\par\Needspace{5\baselineskip}\medskip
+\begin{tcolorbox}[enhanced,colback=paper,colframe=linegray,boxrule=0pt,arc=2mm,left=4mm,right=4mm,
+  top=2mm,bottom=2mm,borderline west={2.5pt}{0pt}{blue},fontupper=\small]
+{\sffamily\bfseries 回到开篇}\par\textbf{先想一想：}#1\par\textbf{答案：}#2\end{tcolorbox}
+\par\smallskip\noindent{\small\textbf{下一步：}#3}\par}
+
+% ---- 六城网：坐标与边权来自 generated/network.tex ----
+\input{generated/network}
+\input{generated/heap-ratio}
+\tikzset{city/.style={circle,draw=flowcolor,fill=white,line width=.8pt,minimum size=6.6mm,inner sep=0pt,font=\sffamily\small\bfseries},
+  fiber/.style={draw=linegray!70!muted,line width=.9pt},
+  weight/.style={font=\sffamily\footnotesize,fill=white,inner sep=1pt,text=muted},
+  hot/.style={draw=datacolor,line width=2.2pt},
+  cool/.style={draw=blue,line width=2.2pt,dashed},
+  third/.style={draw=teal,line width=2.2pt,densely dotted},
+  every picture/.append style={>=Latex}}
+\pgfplotsset{bookaxis/.style={axis lines=left,tick label style={font=\footnotesize},label style={font=\small},
+  title style={font=\small},legend style={font=\footnotesize,draw=linegray,cells={anchor=west}},clip=false}}
+
+% ---- 数学记号 ----
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\newcommand{\pth}[1]{\mathrm{#1}}
+
+% ---- 练习：同一个源文件，在章末只印自测题，在附录 C 印练习，在附录 D 印解答 ----
+% book/exercises/<章>.tex 中只用两个命令：
+%   \selfcheck{自测题}{解答}    \exercise{难度}{题目}{提示}{解答}
+\newcommand{\selfcheck}[2]{}\newcommand{\exercise}[4]{}
+\newcounter{exno}
+\newcommand{\listchecks}[1]{\begingroup
+  \renewcommand{\selfcheck}[2]{\item ##1}\renewcommand{\exercise}[4]{}%
+  \begin{enumerate}[label=\arabic*.,itemsep=2pt,topsep=0pt]\input{exercises/#1}\end{enumerate}\endgroup}
+\newcommand{\listbank}[1]{\begingroup\setcounter{exno}{0}
+  \renewcommand{\selfcheck}[2]{}%
+  \renewcommand{\exercise}[4]{\stepcounter{exno}\par\smallskip\noindent
+    \textbf{\sffamily\color{blue}\ref*{ch:#1}.\arabic{exno}}\enspace{\footnotesize\color{muted}〔##1〕}\enspace ##2\par
+    \noindent{\footnotesize\color{muted}提示：##3}\par}%
+  \phantomsection\label{bank:#1}\input{exercises/#1}\endgroup}
+\newcommand{\listanswers}[1]{\begingroup\setcounter{exno}{0}
+  \phantomsection\label{answer:#1}%
+  \renewcommand{\selfcheck}[2]{\stepcounter{exno}\par\noindent
+    \textbf{\sffamily 自测 \arabic{exno}}\enspace ##2\par}%
+  \renewcommand{\exercise}[4]{}\input{exercises/#1}\setcounter{exno}{0}%
+  \renewcommand{\selfcheck}[2]{}%
+  \renewcommand{\exercise}[4]{\stepcounter{exno}\par\noindent
+    \textbf{\sffamily\color{blue}练习 \ref*{ch:#1}.\arabic{exno}}\enspace ##4\par}%
+  \input{exercises/#1}\endgroup}

@@ -1,0 +1,13 @@
+def srlg_pair(adj, s, t, group, K=50):
+    """group[e] = 边 e 所属的风险组集合；按长度枚举第一条，第二条避开同组。"""
+    best = (inf, None, None)
+    for p in yen(adj, s, t, K):
+        lp = length(adj, p)
+        if 2 * lp >= best[0]:                # 不失一般性设 p 较短，可停
+            break
+        risky = set().union(*(group.get(e, {e}) for e in edges_of(p)))
+        banned = {e for e in group if group[e] & risky} | set(edges_of(p))
+        lq, q = shortest(without_edges(adj, banned), s, t)
+        if lp + lq < best[0]:
+            best = (lp + lq, p, q)
+    return best

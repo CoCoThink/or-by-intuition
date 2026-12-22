@@ -1,0 +1,18 @@
+def larac(cost, leng, s, t, limit):
+    """割线法求 max_λ L(λ)。返回 (界, λ, 可行路, 每轮记录)。"""
+    cheap = shortest(cost, s, t)[1]          # λ=0：只看费用
+    short = shortest(leng, s, t)[1]          # λ→∞：只看长度
+    if length(leng, cheap) <= limit:
+        return length(cost, cheap), 0, cheap, []
+    rows = []
+    while True:
+        lam = ((length(cost, short) - length(cost, cheap))
+               / (length(leng, cheap) - length(leng, short)))
+        value, path = shortest(priced(cost, leng, lam), s, t)
+        rows.append((lam, cheap, short, path, value - lam * limit))
+        if abs(value - length(priced(cost, leng, lam), cheap)) < 1e-9:
+            return value - lam * limit, lam, short, rows   # 没有更低的线，到顶
+        if length(leng, path) <= limit:
+            short = path
+        else:
+            cheap = path

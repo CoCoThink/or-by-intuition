@@ -1,0 +1,42 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+\newcommand{\netcoords}{%
+\coordinate (A) at (0,2);
+\coordinate (B) at (2,4);
+\coordinate (C) at (2,0);
+\coordinate (D) at (6,4);
+\coordinate (E) at (6,0);
+\coordinate (F) at (8,2);}
+\newcommand{\netfibers}{%
+\draw[fiber] (A)--(B);
+\draw[fiber] (A)--(C);
+\draw[fiber] (B)--(D);
+\draw[fiber] (B)--(E);
+\draw[fiber] (C)--(D);
+\draw[fiber] (C)--(E);
+\draw[fiber] (D)--(F);
+\draw[fiber] (E)--(F);}
+\newcommand{\netlengths}{%
+\path (A)--(B) node[weight,pos=0.5] {3};
+\path (A)--(C) node[weight,pos=0.5] {6};
+\path (B)--(D) node[weight,pos=0.5] {6};
+\path (B)--(E) node[weight,pos=0.27] {6};
+\path (C)--(D) node[weight,pos=0.27] {7};
+\path (C)--(E) node[weight,pos=0.5] {5};
+\path (D)--(F) node[weight,pos=0.5] {4};
+\path (E)--(F) node[weight,pos=0.5] {3};}
+\newcommand{\netboth}{%
+\path (A)--(B) node[weight,pos=0.5] {3\,/\,2};
+\path (A)--(C) node[weight,pos=0.5] {6\,/\,1};
+\path (B)--(D) node[weight,pos=0.5] {6\,/\,6};
+\path (B)--(E) node[weight,pos=0.27] {6\,/\,4};
+\path (C)--(D) node[weight,pos=0.27] {7\,/\,4};
+\path (C)--(E) node[weight,pos=0.5] {5\,/\,2};
+\path (D)--(F) node[weight,pos=0.5] {4\,/\,1};
+\path (E)--(F) node[weight,pos=0.5] {3\,/\,4};}
+\newcommand{\netnodes}{%
+\node[city] at (A) {A};
+\node[city] at (B) {B};
+\node[city] at (C) {C};
+\node[city] at (D) {D};
+\node[city] at (E) {E};
+\node[city] at (F) {F};}

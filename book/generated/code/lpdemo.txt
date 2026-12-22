@@ -1,0 +1,4 @@
+def board_lp(power=24, slots=6):
+    """max 5x1+4x2；linprog 只会求最小，所以目标取负。"""
+    r = linprog(c=[-5, -4], A_ub=[[6, 4], [1, 2]], b_ub=[power, slots], bounds=(0, None))
+    return -r.fun, r.x, -r.ineqlin.marginals     # 最优值、解、每种资源的影子价格

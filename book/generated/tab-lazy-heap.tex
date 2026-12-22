@@ -1,0 +1,13 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}cclll@{}}
+\toprule
+轮次 & 弹出 & 处理 & 新压入 & 堆中剩余（键最小的在前）\\\midrule
+1 & (0, A) & 定下 A & (3, B)，(6, C) & (3, B)，(6, C)\\
+2 & (3, B) & 定下 B & (9, D)，(9, E) & (6, C)，(9, D)，(9, E)\\
+3 & (6, C) & 定下 C & — & (9, D)，(9, E)\\
+4 & (9, D) & 定下 D & (13, F) & (9, E)，(13, F)\\
+5 & (9, E) & 定下 E & (12, F) & (12, F)，(13, F)\\
+6 & (12, F) & 定下 F & — & (13, F)\\
+7 & (13, F) & 旧记录，跳过 & — & 空\\
+\bottomrule
+\end{tabular}}

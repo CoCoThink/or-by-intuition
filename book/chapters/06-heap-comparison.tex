@@ -1,0 +1,102 @@
+\chapterrule
+\section{堆的效率对比：理论最快的，实测未必最快}
+\label{ch:heap-comparison}
+
+上一章的复杂度表忽略了常数和内存访问。选堆的时候，这两样往往起决定作用。
+本章在同一套 Dijkstra 里只替换队列，先数操作次数，再测时间，最后给出选择办法。
+
+\subsection{先数操作：结果与机器无关}
+
+在 $200\times200$ 的网格图上，从一个角出发求到全部 40,000 个节点的最短路，边权是 1 到 20 的随机整数。
+各种队列面对的请求几乎相同：
+%@ f"入队 40,000 次、减键 {EXP['heap_counts']['二叉堆']['ops'][1]:,} 次"
+入队 40,000 次、减键 11,391 次、出队 40,000 次。
+\begin{booktable}
+\input{generated/tab-heap-ops}
+\end{booktable}
+三种 $d$ 叉堆的趋势与上一章的分析相符：$d$ 越大，树越矮，搬动越少；孩子越多，比较越多。
+从二叉换到四叉，
+%@ f"搬动减少 {100*(1-EXP['heap_counts']['四叉堆']['moves']/EXP['heap_counts']['二叉堆']['moves']):.0f}\\%"
+%@ f"比较只增加 {100*(EXP['heap_counts']['四叉堆']['compares']/EXP['heap_counts']['二叉堆']['compares']-1):.0f}\\%"
+搬动减少 34\%，比较只增加 7\%；从四叉换到八叉，搬动再少一些，比较却增加了约四成。
+
+减键只有入队次数的四分之一左右。斐波那契堆的长处是减键便宜，在这种图上施展不开。
+
+\subsection{再测时间：三种图，三种结果}
+
+用 C++ 实现七种队列，在三张图上各跑 5 次，取中位数，单位为毫秒：
+\begin{booktable}
+\input{generated/tab-heap-time}
+\end{booktable}
+\begin{itemize}
+\item \textbf{网格图}：$1000\times1000$，100 万节点、约 400 万条弧，边权 1 到 100。搜索前沿窄，堆一直不大。
+\item \textbf{随机稀疏图}：50 万节点、400 万条弧，边权 1 到 1000。前沿很宽，堆里常有几十万个元素。
+\item \textbf{稠密图}：3000 节点、约 900 万条弧，边权特意设计成让标签不断变小，减键超过 400 万次，出队只有 3000 次。
+\end{itemize}
+
+\begin{bookfigure}{fig:heap-time}{各队列用时与二叉堆之比：稠密图上惰性删除慢到约 18 倍，斐波那契堆只在这里领先}{三种图上各队列相对二叉堆的耗时比，对数坐标}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,ybar,ymode=log,width=150mm,height=62mm,bar width=5.4pt,ymin=.3,ymax=30,
+ log origin=infty,ytick={.5,1,2,5,10,20},yticklabels={0.5,1,2,5,10,20},ylabel={与二叉堆之比},
+ symbolic x coords={桶队列,四叉堆,八叉堆,惰性二叉堆,配对堆,斐波那契堆},xtick=data,enlarge x limits=.1,
+ legend pos=north west,legend columns=3]
+\addplot[fill=blue,draw=none] coordinates {\heapratio{grid}};
+\addplot[fill=orange,draw=none] coordinates {\heapratio{sparse}};
+\addplot[fill=purple,draw=none] coordinates {\heapratio{dense}};
+\legend{网格图,随机稀疏图,稠密图}
+\draw[muted,dashed] (rel axis cs:0,.259)--(rel axis cs:1,.259);
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+\noindent\textbf{边权是小整数时，桶队列在两张稀疏图上最快。}它几乎不比较，内存访问也简单。
+
+\noindent\textbf{二叉堆很难被大幅超越。}四叉堆在理论上搬动更少，但在网格图上反而慢约四成，在随机稀疏图上打平。
+堆只有几千个元素时全在缓存里，搬动本来就便宜，多出来的比较和分支反而显眼。
+
+%@ "在稠密图上慢到约 " + f"{tables.bench('dense')['lazy']/tables.bench('dense')['binary']:.0f} 倍"
+\noindent\textbf{惰性删除在前两张图上慢四成到八成多，在稠密图上慢到约 18 倍。}
+稠密图的 400 多万次减键全都变成了入队，堆里塞满旧记录。
+
+\noindent\textbf{斐波那契堆只在稠密图上取胜。}那里减键远多于出队，正是它的用武之地。
+前两张图上它最慢：节点分散在内存各处，每跟一次指针都可能要等内存。
+
+\subsection{为什么计时结果会与复杂度唱反调？}
+
+复杂度把每一步当作同样快。实际上，从一级缓存取数约需几个时钟周期，从内存取数要几百个。
+数组堆的父子在内存里靠得近，指针结构的节点则东一个西一个。
+Larkin、Sen 与 Tarjan 对多种优先队列做过系统实验，结论之一就是缓存未命中次数与运行时间高度相关。
+
+复杂度也只给最坏情况。二叉堆减键的上限是 $\log_2n$ 步，实际上新键常常仍不小于父亲，比一次就停。
+稠密图上三种 $d$ 叉堆的时间几乎相同，原因就在这里：上升路径很短，树的高矮无关紧要。
+
+\subsection{怎样选？}
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{50mm}p{38mm}X@{}}
+\toprule
+情况 & 首选 & 理由\\\midrule
+稀疏图，用 Python 或标准库 & 惰性二叉堆 & 几行代码就能用，多花的时间通常可以接受\\
+稀疏图，自己写 C++ & 带位置表的二叉或四叉堆 & 稳定，内存紧凑；两者都测一下\\
+边权是小整数 & 桶队列 & 不需要比较\\
+减键远多于出队 & 位置表堆；实测后再考虑斐波那契堆 & 先避开惰性删除\\
+节点只有几十到几百 & 什么都行 & 图的构造和内存分配才是大头\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+光网络通常只有几十到几百个节点，单次最短路用什么堆差别不大。
+本书后面的多标签算法会在堆里放进成千上万个标签，那时堆才重新成为瓶颈，而标签只入队、不减键，惰性二叉堆正合适。
+
+\subsection{做这类对比时容易犯的错}
+
+\begin{itemize}
+\item \textbf{只测一种图。}只看稠密图会得出“斐波那契堆最好”，只看网格图会得出相反结论。
+\item \textbf{连建图时间一起计。}建图和分配内存可能比搜索还久，会把差别抹平。
+\item \textbf{不核对答案。}本章的程序对每种队列都输出距离总和，三张图上七种队列完全一致。跑得快但算错的堆没有意义。
+\item \textbf{只跑一次。}同一程序两次测量差百分之二三十很常见，取多次的中位数，并且只对明显的差距下结论。
+\end{itemize}
+
+\noindent{\footnotesize\color{muted}计时环境：Intel Core i7-11800H，g++ \texttt{-O2}，单线程。源码为 \path{scripts/heap_bench.cpp}，
+结果记录在 \path{book/data/heap-bench.csv}。换机器重测，数值会变，请重新比较大小关系。}
+
+\chapterchecks{heap-comparison}

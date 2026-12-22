@@ -1,0 +1,19 @@
+def fronts(points):
+    """非支配排序：剥洋葱式地一层层取出前沿。"""
+    left, layers = list(points), []
+    while left:
+        layer = [p for p in left if not any(q != p and dominates(q, p) for q in left)]
+        layers.append(sorted(layer))
+        left = [p for p in left if p not in layer]
+    return layers
+
+def crowding(layer):
+    """拥挤距离：左右邻居张成的归一化跨度之和；两端记为无穷。"""
+    dist = {p: 0.0 for p in layer}
+    for k in (0, 1):
+        s = sorted(layer, key=lambda p: p[k])
+        span = s[-1][k] - s[0][k] or 1
+        dist[s[0]] = dist[s[-1]] = inf
+        for a, b, c in zip(s, s[1:], s[2:]):
+            dist[b] += (c[k] - a[k]) / span
+    return dist

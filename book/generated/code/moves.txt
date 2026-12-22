@@ -1,0 +1,20 @@
+def swap_moves(tour):
+    """相邻交换：把第 i、i+1 位对调。起点固定，邻居共 n-2 个。"""
+    for i in range(1, len(tour) - 1):
+        yield ('swap', i), tour[:i] + (tour[i + 1], tour[i]) + tour[i + 2:]
+
+def two_opt_moves(tour):
+    """2-opt：把 i..j 段反转，等于换掉两条边。"""
+    n = len(tour)
+    for i in range(1, n - 1):
+        for j in range(i + 1, n):
+            yield ('rev', i, j), tour[:i] + tour[i:j + 1][::-1] + tour[j + 1:]
+
+def relocate_moves(tour):
+    """搬移：取出一个点，插到别处。"""
+    n = len(tour)
+    for i in range(1, n):
+        rest = tour[:i] + tour[i + 1:]
+        for j in range(1, n):
+            if j != i:
+                yield ('move', i, j), rest[:j] + (tour[i],) + rest[j:]

@@ -1,0 +1,9 @@
+def epsilon_front(cost, leng, s, t):
+    """反复收紧长度上限，逐个取出全部非支配点。长度为整数，每次减 1 即可。"""
+    front, limit = [], inf
+    while True:
+        (c, l, path), _ = rcsp(cost, leng, s, t, limit)
+        if path is None:
+            return front
+        front.append((c, l, path))
+        limit = l - 1

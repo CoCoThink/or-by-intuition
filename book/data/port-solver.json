@@ -1,0 +1,23 @@
+[
+ {
+  "n": 100,
+  "limit": 60,
+  "ports": 74,
+  "bound": 64,
+  "proved": false
+ },
+ {
+  "n": 200,
+  "limit": 60,
+  "ports": 130,
+  "bound": 122,
+  "proved": false
+ },
+ {
+  "n": 300,
+  "limit": 60,
+  "ports": 184,
+  "bound": 174,
+  "proved": false
+ }
+]

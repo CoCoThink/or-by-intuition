@@ -1,0 +1,32 @@
+def one_tree_bound(D, upper, rounds=400, theta=2.0):
+    """Held-Karp 1-树界：松弛“每点度数为 2”，λ 无符号限制。"""
+    n = len(D)
+    pi, best, best_at = [0.0] * n, -inf, 0
+    for k in range(rounds):
+        cost = lambda i, j: D[i][j] + pi[i] + pi[j]
+        deg, total = [0] * n, 0.0
+        near = {j: (cost(1, j), 1) for j in range(2, n)}     # Prim，不含点 0
+        while near:
+            j = min(near, key=lambda x: near[x][0])
+            w, i = near.pop(j)
+            total += w
+            deg[i] += 1
+            deg[j] += 1
+            for x in near:
+                if cost(j, x) < near[x][0]:
+                    near[x] = (cost(j, x), j)
+        for j in sorted(range(1, n), key=lambda x: cost(0, x))[:2]:
+            total += cost(0, j)
+            deg[0] += 1
+            deg[j] += 1
+        value = total - 2 * sum(pi)
+        if value > best + 1e-9:
+            best, best_at = value, k
+        elif k - best_at >= 20:              # 久未改进，步长减半
+            theta, best_at = theta / 2, k
+        norm = sum((d - 2) ** 2 for d in deg)
+        if norm == 0:
+            break
+        a = theta * (upper - value) / norm
+        pi = [p + a * (d - 2) for p, d in zip(pi, deg)]
+    return best

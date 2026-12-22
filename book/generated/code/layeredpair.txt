@@ -1,0 +1,28 @@
+def by_length(adj, s, t):
+    """按长度从短到长，逐条给出简单路；用多少取多少。"""
+    h = dijkstra(adj, t)[0]
+    heap = [(h[s], 0, (s,))] if s in h else []
+    while heap:
+        _, d, p = heappop(heap)
+        if p[-1] == t:
+            yield d, p
+            continue
+        for u, l in adj[p[-1]].items():
+            if u not in p:
+                heappush(heap, (d + l + h[u], d + l, p + (u,)))
+
+def layered_pair(adj, free, W, s, t, **rule):
+    """边分离的主备两条光路，总代价最小。返回 (总代价, 主路, 备路)。"""
+    usable = {u: {v: l for v, l in n.items() if free[edge(u, v)]} for u, n in adj.items()}
+    bound = suurballe(usable, s, t)[0] if t in dijkstra(usable, s)[0] else inf
+    best = (inf, None, None)
+    for d, p in by_length(usable, s, t):
+        if best[0] <= bound or 2 * d >= best[0] or bound == inf:
+            break                                 # 碰到下界，或较短的一条已超过一半
+        mine = set(edges_of(p))
+        only = {e: m if e in mine else 0 for e, m in free.items()}
+        rest = {e: 0 if e in mine else m for e, m in free.items()}
+        a, first = layered_route(adj, only, W, s, t, **rule)
+        b, second = layered_route(adj, rest, W, s, t, **rule) if first else (inf, None)
+        best = min(best, (a + b, first, second), key=lambda x: x[0])
+    return best

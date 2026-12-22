@@ -1,0 +1,10 @@
+def regen_count(plan, share=True):
+    """每座城市要装几台：主路的专用，备路的在各种单根光纤故障下取最大值。"""
+    fixed = Counter(v for _, _, a, _ in plan for v in a)
+    if not share:
+        return fixed + Counter(v for *_, b in plan for v in b)
+    spare = Counter()
+    for f in {e for p, *_ in plan for e in edges_of(p)}:       # 假设光纤 f 断了
+        hit = Counter(v for p, _, _, b in plan if f in edges_of(p) for v in b)
+        spare |= hit                                           # 逐城取较大者
+    return fixed + spare

@@ -1,0 +1,14 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\setlength{\tabcolsep}{6pt}\begin{tabular}{@{}lrrr@{}}
+\toprule
+做法 & 100 条业务 & 200 条业务 & 300 条业务\\\midrule
+只合并两端相同的业务 & 124 & 192 & 238\\
+ALNS，搭车免费 & 84 & 172 & 258\\
+贪心，按占用分摊 & 90 & 184 & 260\\
+ALNS，按占用分摊 & 70 & 128–132 & 184–188\\
+求解器，限时一分钟 & 74 & 130 & 184\\
+\midrule
+下界：逐城计数 & 54 & 110 & 162\\
+下界：求解器证明 & 64 & 122 & 174\\
+\bottomrule
+\end{tabular}}

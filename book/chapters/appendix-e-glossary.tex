@@ -1,0 +1,78 @@
+\section{术语表}\label{app:glossary}
+按出现的次序排列，页码指向正文中第一次定义的地方。
+\newcommand{\gl}[4]{\textbf{#2} & #3 & #4 & \hyperref[term:#1]{\pageref*{term:#1}}\\}
+\begingroup\small\renewcommand{\arraystretch}{1.18}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{38mm}>{\raggedright\arraybackslash}p{71mm}r@{}}
+\toprule 术语 & 英文 & 一句话解释 & 页\\\midrule\endfirsthead
+\toprule 术语 & 英文 & 一句话解释 & 页\\\midrule\endhead
+\bottomrule\endfoot
+\gl{variable}{决策变量}{decision variable}{由我们决定取值的量}
+\gl{constraint}{约束}{constraint}{方案必须满足的条件}
+\gl{feasible}{可行解}{feasible solution}{满足全部约束的方案}
+\gl{optimal}{最优解}{optimal solution}{可行解中目标最好的一个}
+\gl{simple-path}{简单路}{simple path}{不重复经过节点的路}
+\gl{lower-bound}{下界}{lower bound}{任何可行解都不会比它更小的数}
+\gl{upper-bound}{上界}{upper bound}{最小化问题中，手里最好可行解的目标值}
+\gl{gap}{间隙}{gap}{上下界之差，常写成百分比}
+\gl{lp}{线性规划}{linear programming}{目标和约束都是一次式，变量可取小数}
+\gl{dual}{对偶问题}{dual problem}{给资源标价，寻找最好的界}
+\gl{shadow-price}{影子价格}{shadow price}{多一单位资源，最优值能改善多少}
+\gl{complementary}{互补松弛}{complementary slackness}{资源没用完则价格为 0；价格为正则资源用完}
+\gl{ip}{整数规划}{integer programming}{要求变量取整数的规划}
+\gl{relaxation}{松弛}{relaxation}{去掉一部分约束，得到更容易的问题和一个界}
+\gl{bnb}{分支定界}{branch and bound}{拆分问题，用界排除不可能更好的分支}
+\gl{label}{标签}{label}{算法贴在节点上的当前信息，例如距离}
+\gl{relax-edge}{松弛一条边}{edge relaxation}{检查经过这条边是否更近，更近就更新}
+\gl{bellman-ford}{Bellman–Ford}{Bellman–Ford}{反复扫描全部边，允许负边的最短路算法}
+\gl{heap}{堆}{heap}{快速取出最小元素的数据结构}
+\gl{lazy-deletion}{惰性删除}{lazy deletion}{不改旧记录，弹出时再丢弃过期的}
+\gl{heuristic}{估计}{heuristic function}{A* 中对剩余距离的估计}
+\gl{admissible}{可采纳}{admissible}{估计从不高估}
+\gl{consistent}{一致}{consistent}{估计满足三角形不等式}
+\gl{potential}{势}{potential}{给节点赋值，用来改写边长而不改变最短路}
+\gl{spur}{岔开点}{spur node}{新路与旧路第一次分开的节点}
+\gl{disjoint}{分离最短路对}{shortest disjoint paths}{互不共用边（或点）、总长最小的两条路}
+\gl{residual}{残量图}{residual graph}{加入反向弧、允许反悔的图}
+\gl{min-cost-flow}{最小费用流}{minimum-cost flow}{以最低费用送出给定流量}
+\gl{srlg}{共享风险链路组}{shared risk link group}{会一起失效的一组链路}
+\gl{rcsp}{资源约束最短路}{resource-constrained shortest path}{除了长度，还限制其他累计量的最短路}
+\gl{dominate}{支配}{dominate}{每一项都不差，因此另一个可以丢弃}
+\gl{pareto}{帕累托集合}{Pareto set}{互不支配的全部标签或方案}
+\gl{closure}{度量闭包}{metric closure}{任意两点之间的最短距离表}
+\gl{bhk}{Bellman–Held–Karp}{Bellman–Held–Karp}{以（已访问集合，当前位置）为状态的动态规划}
+\gl{lagrangian}{拉格朗日松弛}{Lagrangian relaxation}{把约束移入目标，违反就罚款}
+\gl{lagrangian-dual}{拉格朗日对偶问题}{Lagrangian dual}{寻找使下界最高的价格}
+\gl{duality-gap}{对偶间隙}{duality gap}{最优值与最好的拉格朗日界之差}
+\gl{decomposition}{分解}{decomposition}{把一个问题拆成互不相干的小问题}
+\gl{subgradient}{次梯度}{subgradient}{有折角的函数上代替梯度的方向}
+\gl{projection}{投影}{projection}{把走出范围的点拉回最近的合法点}
+\gl{one-tree}{1-树}{1-tree}{其余点的生成树加上起点的两条边，用来给巡回定下界}
+\gl{local-search}{邻域搜索}{local search}{从一个解出发，反复换成附近更好的解}
+\gl{local-optimum}{局部最优}{local optimum}{在自己的邻域内最好的解}
+\gl{two-opt}{2-opt}{2-opt}{反转一段路线，换掉两条边}
+\gl{temperature}{温度}{temperature}{模拟退火中控制接受变差程度的参数}
+\gl{tabu}{禁忌搜索}{tabu search}{允许变差，同时禁止马上撤销刚做的改动}
+\gl{aspiration}{特赦准则}{aspiration criterion}{被禁的改动若刷新纪录就放行}
+\gl{lns}{大邻域搜索}{large neighborhood search}{每次拆掉一批，再重新装好}
+\gl{alns}{自适应大邻域搜索}{adaptive LNS}{根据战绩调整各种拆法、装法的使用频率}
+\gl{front}{帕累托前沿}{Pareto front}{互不支配的方案在目标空间中的集合}
+\gl{unsupported}{非支撑点}{unsupported point}{在前沿上，但任何加权和都选不中的点}
+\gl{lexicographic}{字典序优化}{lexicographic optimization}{按先后次序逐个优化目标}
+\gl{nds}{非支配排序}{non-dominated sorting}{一层层剥出互不支配的解}
+\gl{nsga}{NSGA-II}{NSGA-II}{按层次和疏密选择的多目标进化算法}
+\gl{hypervolume}{超体积}{hypervolume}{前沿相对参考点所支配的面积或体积}
+\gl{rwa}{路由与波长分配}{RWA}{为每条业务选一条路和一个波长}
+\gl{conflict}{冲突图}{conflict graph}{不能同波长的光路之间连边的图}
+\gl{symmetry}{对称性}{symmetry}{重命名后不变的方案，使搜索重复劳动}
+\gl{first-fit}{首次命中}{first fit}{取编号最小的可用波长或频隙}
+\gl{rsa}{路由与频谱分配}{RSA}{为每条业务选一条路和一段连续频隙}
+\gl{fragmentation}{碎片}{fragmentation}{空闲总量够，却凑不出连续的一段}
+\gl{colgen}{列生成}{column generation}{只在需要时生成变量的线性规划解法}
+\gl{reduced}{降低成本}{reduced cost}{引入一个新变量，目标的净变化率}
+\gl{ksp}{KSP 路线}{K shortest paths}{先备候选路，再决定次序、波长和改进}
+\gl{regen}{再生器}{regenerator}{重新发出信号，使传输距离重新计算}
+\gl{dssr}{递减状态空间松弛}{decremental state space relaxation}{先允许走回头路，只对出问题的城市收紧}
+\gl{union-find}{并查集}{union-find}{合并分组，并判断两点是否同组}
+\gl{shared-protection}{共享保护}{shared protection}{不会同时启用的备用资源，几条业务合用一份}
+\gl{grooming}{业务疏导}{traffic grooming}{把小业务拼进大容量光路，必要时中途换乘}
+\end{longtable}\endgroup

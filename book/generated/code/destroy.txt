@@ -1,0 +1,15 @@
+def random_removal(D, tour, q, rng):
+    return set(rng.sample(tour[1:], q))
+
+def worst_removal(D, tour, q, rng):
+    """拆掉“绕路最多”的点；次序上加一点随机，避免每次拆同一批。"""
+    n = len(tour)
+    saving = {tour[i]: D[tour[i - 1]][tour[i]] + D[tour[i]][tour[(i + 1) % n]]
+              - D[tour[i - 1]][tour[(i + 1) % n]] for i in range(1, n)}
+    ranked = sorted(saving, key=lambda v: -saving[v] * rng.uniform(0.7, 1.3))
+    return set(ranked[:q])
+
+def related_removal(D, tour, q, rng):
+    """拆掉彼此靠近的一片点，它们之间最可能重新排出好次序。"""
+    seed = rng.choice(tour[1:])
+    return set(sorted(tour[1:], key=lambda v: D[seed][v])[:q])

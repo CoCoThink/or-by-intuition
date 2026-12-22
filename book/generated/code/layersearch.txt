@@ -1,0 +1,29 @@
+def layer_search(adj, free, W, s, t, reach, regen, price, bit, need, critical):
+    h = dijkstra(adj, t)[0]                       # 到终点的长度下界，供 A* 使用
+    kept, tick, made = {}, count(), W
+
+    def beaten(q, c, g, seen):                    # 有没有一张处处不差的旧标签
+        return any(a <= c and b <= g
+                   and not z & ~seen & critical   # 要紧的城市，它没有多走
+                   and not seen & ~z & need       # 必经的城市，它没有少走
+                   for a, b, z in kept.get(q, ()))
+
+    heap = [(h[s], next(tick), 0, 0, bit[s], ((s, w),)) for w in range(W) if s in h]
+    while heap:
+        _, _, c, g, seen, path = heappop(heap)
+        v, w = path[-1]
+        if v == t and not need & ~seen:
+            return c, path, made
+        if v == t or beaten((v, w), c, g, seen):
+            continue
+        kept.setdefault((v, w), []).append((c, g, seen))
+        moves = [(c + l, g + l, seen | bit[u], (u, w))      # 层内：走一条光纤
+                 for u, l in adj[v].items() if free[edge(v, u)] >> w & 1
+                 and g + l <= reach and not seen & bit[u] & critical]
+        if v in regen and v != s and path[-2][0] != v:      # 层间：再生并可换波长
+            moves += [(c + price, 0, seen, (v, x)) for x in range(W)]
+        for c2, g2, z2, q in moves:
+            if not beaten(q, c2, g2, z2):
+                heappush(heap, (c2 + h[q[0]], next(tick), c2, g2, z2, path + (q,)))
+                made += 1
+    return inf, None, made

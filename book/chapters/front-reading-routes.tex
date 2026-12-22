@@ -1,0 +1,33 @@
+\section*{写给谁，怎么读}
+\addcontentsline{toc}{section}{写给谁，怎么读}
+\markboth{写给谁，怎么读}{写给谁，怎么读}
+\noindent\textbf{适合谁。}本书写给要解决选路、排序、分配这类问题的工程师和学生。
+会读简单的 Python，知道什么是图、什么是不等式，就可以开始。
+不要求学过运筹学；线性规划、对偶、动态规划都从小例子讲起。
+
+\noindent\textbf{读完能做到什么。}把一个实际问题写成变量、约束和目标；手算并实现 Dijkstra、A*、K 短路、分离最短路、
+多标签、Bellman–Held–Karp 和拉格朗日松弛；设计邻域搜索、禁忌搜索和 ALNS，并用一个下界说明结果有多好；
+比较光网络路由的两条技术路线，为自己的场景选一条。
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{22mm}p{52mm}X@{}}
+\toprule
+路线 & 读哪些章 & 适合什么情况\\\midrule
+通读 & 序章起，按顺序 & 想系统学一遍。后面的章会反复用到前面的结果\\
+精确算法 & \ref{ch:variables-constraints-objective}–\ref{ch:dijkstra}、\ref{ch:disjoint-paths}–\ref{ch:projected-dual-ascent}、\ref{ch:column-generation} 章 & 关心最优性和界\\
+启发式 & \ref{ch:variables-constraints-objective}、\ref{ch:bellman-held-karp}、\ref{ch:neighborhood-search}–\ref{ch:multi-objective}、\ref{ch:ksp-pipeline} 章 & 问题太大，先要一个好解\\
+光网络 & 序章、\ref{ch:dijkstra}、\ref{ch:a-star}、\ref{ch:k-shortest-paths}、\ref{ch:multi-label}、\ref{ch:rwa-rsa-problem}–\ref{ch:choosing-a-route} 章 & 直接做 RWA／RSA\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+\noindent\textbf{三种读法可以叠加。}只读正文，能弄清每个算法为什么成立；跟着“动手算”用纸笔复算，能记住它怎样走；
+运行 \texttt{scripts/show.py} 打印书中任意一张表，再改网络数据重跑，能看出结论在什么条件下会变。
+
+\noindent\textbf{书中的约定。}
+长度以百公里计，费用以万元／月计。无向边 A–B 的两个方向长度相同。
+“精确算法”指结束时能证明最优的算法；“启发式”指不给这种证明的算法，它找到的解可能恰好最优，只是自己不知道。
+算例的全部数据见附录~\ref*{app:reference}。带 {\symboliconfont ★} 的方框是证明或推广，第一遍可以跳过。
+
+\noindent\textbf{没有讲什么。}单纯形法的实现细节、非线性规划、随机规划和排队论不在本书范围内。
+光网络部分只保留影响算法设计的物理约束，不讨论器件与传输损伤的建模。

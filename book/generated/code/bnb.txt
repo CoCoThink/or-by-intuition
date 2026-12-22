@@ -1,0 +1,27 @@
+def branch_and_bound(c, A, b):
+    """max c·x, A x <= b, x 为非负整数。先深后广，返回最优解与搜索树记录。"""
+    best, keep, tree = -inf, None, []
+    stack = [('根', [(0, None)] * len(c))]
+    while stack:
+        name, box = stack.pop()
+        r = linprog([-v for v in c], A_ub=A, b_ub=b, bounds=box)
+        if r.status == 2:
+            tree.append((name, None, None, '不可行'))
+            continue
+        value, x = -r.fun, r.x
+        frac = [i for i, v in enumerate(x) if abs(v - round(v)) > 1e-6]
+        if value <= best + 1e-9:
+            tree.append((name, value, x, '界不够好，剪掉'))
+        elif not frac:
+            best, keep = value, [round(v) for v in x]
+            tree.append((name, value, x, '整数解，更新纪录'))
+        else:
+            i = frac[0]
+            lo, hi = box[i]
+            up, down = list(box), list(box)
+            down[i] = (lo, floor(x[i]))
+            up[i] = (floor(x[i]) + 1, hi)
+            tree.append((name, value, x, f'按 x{i + 1} 分支'))
+            stack.append((f'{name}→x{i + 1}≤{floor(x[i])}', down))
+            stack.append((f'{name}→x{i + 1}≥{floor(x[i]) + 1}', up))
+    return best, keep, tree

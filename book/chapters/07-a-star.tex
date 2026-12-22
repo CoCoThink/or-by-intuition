@@ -1,0 +1,101 @@
+\chapterrule
+\section{A*：知道终点在哪边，就能少看一些地方}
+\label{ch:a-star}
+
+Dijkstra 向四面八方均匀地搜。从 A 去 F，它先定下了 C，只因为 C 离 A 较近，尽管 C 在图的下方，绕了路。
+如果事先知道每座城市离终点\textbf{大约}还有多远，就可以先看更有希望的方向。A* 算法把这份估计加进了排序的键。
+
+\subsection{键 = 已经走的 + 估计还要走的}
+
+对每座城市 $v$，A* 用
+\begin{equation}
+f(v)=g(v)+h(v)
+\label{eq:astar-key}
+\end{equation}
+决定先弹出谁。$g(v)$ 是从起点到 $v$ 已知的最短长度，就是 Dijkstra 的标签；$h(v)$ 是从 $v$ 到终点的\term{heuristic}{估计}。
+$h$ 全取 0 时，A* 退化成 Dijkstra。
+
+六城网有坐标，A(0,2)、B(2,4)、C(2,0)、D(6,4)、E(6,0)、F(8,2)。取 $h(v)$ 为 $v$ 到 F 的直线距离：
+\[
+h(B)=h(C)=\sqrt{6^2+2^2}\approx6.32,\qquad h(D)=h(E)=\sqrt{2^2+2^2}\approx2.83.
+\]
+\begin{booktable}
+\input{generated/tab-astar}
+\end{booktable}
+%@ f"{6+straight('C'):.2f}"
+C 的键是 $6+6.32=12.32$，比 F 的 $12$ 大，直到结束都没轮到它。答案仍是 12，少看了一座城市。
+\rerun{astar}
+
+\codefile{astar}{A*，与 Dijkstra 只差一个键}
+
+\subsection{估计必须满足什么，答案才不会错？}
+
+\noindent\textbf{不高估。}若对每个 $v$ 都有 $h(v)\le v$ 到终点的真实最短长度，称 $h$ \term{admissible}{可采纳}。
+直线距离满足它，因为光缆不会比直线短。
+
+如果高估会怎样？假设有人听说 E 附近在施工，把 $h(E)$ 写成 $10$。
+E 的键变成 $9+10=19$，于是先弹出 D 和 C，再弹出经 D 的 F，键为 13，算法就此停下，给出 A–B–D–F。
+真正的最短路 12 被错过了。
+%@ "，给出 A–B–D–F" if P(path_to(astar(L,'A','F',lambda v:10 if v=='E' else straight(v))[1],'A','F'))=='A–B–D–F' else "错"
+
+\noindent\textbf{走一步，估计不会突然下降太多。}若对每条边都有
+\begin{equation}
+h(u)\le\ell_{uv}+h(v),
+\label{eq:consistent}
+\end{equation}
+称 $h$ \term{consistent}{一致}。这就是三角不等式：从 $u$ 直接估计，不应比先走到 $v$ 再估计还大。
+一致的估计必定不高估，而且保证每个节点弹出一次就定下，上面的代码正依赖这一点。
+只满足不高估、不满足一致时，节点可能要重新打开，代码需要允许已定下的节点再次进堆。
+
+\subsection{A* 就是换了边长的 Dijkstra}
+
+把每条弧的长度改成
+\begin{equation}
+\ell'_{uv}=\ell_{uv}-h(u)+h(v).
+\label{eq:potential}
+\end{equation}
+朝终点走，$h$ 下降，$\ell'$ 变短；背着终点走，$\ell'$ 变长。
+沿一条从 $s$ 到 $t$ 的路累加，中间的 $h$ 前后相消，只剩
+\[
+\ell'(P)=\ell(P)-h(s)+h(t).
+\]
+每条路都减去同一个常数，所以最短的路没有变。一致性恰好保证 $\ell'\ge0$，Dijkstra 可以放心使用；它在新边长下的弹出次序与 A* 相同。
+
+\begin{idea}
+给每个节点配一个高度，把边长改成“原长减去下降的高度”，不会改变谁最短，却能改变搜索的方向。
+这样的高度叫\term{potential}{势}。
+分离最短路用它消除负边，拉格朗日松弛用它给边加价，都是同一个把戏。
+\end{idea}
+
+\subsection{估计越准，看得越少}
+
+在 $200\times200$ 的网格图上取同一对端点，边权范围不同，用“最小边权 $\times$ 横竖步数”作估计：
+\begin{booktable}
+\input{generated/tab-astar-grid}
+\end{booktable}
+边权在 18 到 20 之间时，估计几乎就是真实距离，出堆节点减少约八成。
+边权在 1 到 20 之间时，每一步都按 1 估计，离真实值太远，只少看了一成多。
+\textbf{A* 的收益完全取决于估计的质量，估计不准时，算 $h$ 的开销可能都赚不回来。}
+\rerun{astar-grid}
+
+\subsection{愿意接受一点误差：给估计加倍}
+
+把键改成 $g+w\,h$，$w>1$，搜索会更急着奔向终点。可以证明结果不超过最优值的 $w$ 倍。
+表中取 $w=1.5$：
+%@ [f"出堆节点降到 {EXP['astar']['18–20']['weighted']}", f"长度只多了 {100*(EXP['astar']['18–20']['weighted_len']/EXP['astar']['18–20']['best']-1):.0f}\\%"]
+边权 18 到 20 时，出堆节点降到 161，长度只多了 2\%。
+需要实时响应、允许稍长一点时，这笔交换很合算。
+
+\subsection{没有坐标时，估计从哪里来？}
+
+光网络里很少按直线距离估计，更常用的是下面三种。
+
+\noindent\textbf{反向 Dijkstra。}从终点倒着跑一次，得到每个节点到终点的\textbf{精确}最短长度。
+单次查询用它没有意义；但同一个终点要在带约束的图上反复搜索时，它是极好的估计。
+加上约束只会让路变长，不会变短，所以它永远不高估。\chapref{multi-label}和\chapref{layered-search}都这样用。
+
+\noindent\textbf{地标。}选几个节点 $z$，预先算好它们到所有节点的距离。由三角不等式，$|d(z,t)-d(z,v)|$ 是 $v$ 到 $t$ 的下界，取多个地标中最大的。
+
+\noindent\textbf{丢掉约束。}复杂问题去掉一部分要求后更容易解，它的最优值就是一个不高估的估计。这与上一部分的“松弛给出界”是同一件事。
+
+\chapterchecks{a-star}

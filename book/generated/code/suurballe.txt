@@ -1,0 +1,12 @@
+def suurballe(adj, s, t):
+    dist, prev, _ = dijkstra(adj, s)         # 不提前停：要用全部势
+    p1 = path_to(prev, s, t)
+    reduced = {u: {v: w + dist[u] - dist[v] for v, w in nbrs.items()}
+               for u, nbrs in adj.items() if u in dist}      # 处处非负，最短路树上为 0
+    for u, v in arcs(p1):
+        del reduced[u][v]
+        reduced[v][u] = 0
+    d2, p2 = shortest(reduced, s, t)         # 全非负，可以再用 Dijkstra
+    if p2 is None:
+        return inf, None, None
+    return (2 * dist[t] + d2, *decompose(cancel(p1, p2), s, t))

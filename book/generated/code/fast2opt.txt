@@ -1,0 +1,13 @@
+def fast_two_opt(D, tour):
+    """增量计算的 2-opt：每个邻居只看四条边，O(1)。"""
+    tour, n = list(tour), len(tour)
+    improved = True
+    while improved:
+        improved = False
+        for i in range(1, n - 1):
+            for j in range(i + 1, n):
+                a, b, c, d = tour[i - 1], tour[i], tour[j], tour[(j + 1) % n]
+                if D[a][c] + D[b][d] < D[a][b] + D[c][d] - 1e-9:
+                    tour[i:j + 1] = reversed(tour[i:j + 1])
+                    improved = True
+    return tuple(tour)

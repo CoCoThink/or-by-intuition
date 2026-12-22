@@ -1,0 +1,24 @@
+class BucketQueue:
+    """Dial 桶队列：键为非负整数，且出队的键单调不减。"""
+    def __init__(self, span):
+        self.b, self.key = [set() for _ in range(span + 1)], {}
+        self.cur, self.scans, self.moves = 0, 0, 0
+
+    def push(self, key, item):
+        self.key[item] = key
+        self.b[key % len(self.b)].add(item)  # 循环使用 C+1 个桶
+        self.moves += 1
+
+    def decrease(self, key, item):
+        self.b[self.key[item] % len(self.b)].remove(item)
+        self.push(key, item)
+
+    def pop(self):
+        while not self.b[self.cur % len(self.b)]:
+            self.cur += 1
+            self.scans += 1
+        item = self.b[self.cur % len(self.b)].pop()
+        return self.key.pop(item), item
+
+    def __len__(self):
+        return len(self.key)

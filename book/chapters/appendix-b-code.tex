@@ -1,0 +1,75 @@
+\section{代码与复算}\label{app:code}
+
+书中每一张计算表都由脚本生成，正文里的关键数字也由脚本核对。这份附录说明怎样运行、怎样修改。
+
+\subsection{准备}
+需要 Python 3.12 以上，以及 NumPy 和 SciPy。SciPy 自带 HiGHS，用来解线性规划和小规模整数规划。
+在仓库根目录运行：
+\begin{Verbatim}[fontsize=\small]
+python3 -m pip install -r requirements-book.txt
+python3 scripts/show.py            # 列出全部表名
+python3 scripts/show.py layered      # 打印第 23 章的搜索过程
+\end{Verbatim}
+书中写着“复算”的地方，命令都是最后这种形式。
+
+\subsection{算法库 \texttt{scripts/orbook/}}
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+文件 & 内容 & 章\\\midrule
+\texttt{network.py} & 六城网、业务、NSFNET 和随机实例。\textbf{要换数据，只改这里} & 全书\\
+\texttt{graph.py} & 图的表示、路长、枚举简单路 & \ref{ch:variables-constraints-objective}\\
+\texttt{milp.py} & 线性规划示例、分支定界、RWA 的整数规划 & \ref{ch:linear-programming-duality}、\ref{ch:integer-programming}\\
+\texttt{shortest.py} & Dijkstra、A*、Bellman–Ford & \ref{ch:dijkstra}、\ref{ch:a-star}\\
+\texttt{heaps.py} & $d$ 叉堆、惰性堆、配对堆、桶队列 & \ref{ch:heap-optimization}、\ref{ch:heap-comparison}\\
+\texttt{ksp.py} & Yen & \ref{ch:k-shortest-paths}\\
+\texttt{disjoint.py} & Bhandari、Suurballe、拆点、风险组 & \ref{ch:disjoint-paths}、\ref{ch:disjoint-paths-worked}\\
+\texttt{labels.py} & 资源约束最短路 & \ref{ch:multi-label}\\
+\texttt{bhk.py} & 度量闭包、BHK、清单状态图 & \ref{ch:bellman-held-karp}、\ref{ch:bellman-held-karp-worked}\\
+\texttt{lagrangian.py} & 割线法、投影次梯度、1-树界 & \ref{ch:lagrangian-relaxation}、\ref{ch:projected-dual-ascent}\\
+\texttt{tours.py} & 邻域、退火、禁忌、ALNS & \ref{ch:neighborhood-search}–\ref{ch:adaptive-large-neighborhood}\\
+\texttt{multiobj.py} & 前沿、$\varepsilon$-约束、非支配排序 & \ref{ch:multi-objective}\\
+\texttt{rwa.py} & 占用掩码、首次命中、次序搜索、ALNS & \ref{ch:rwa-rsa-problem}、\ref{ch:ksp-pipeline}\\
+\texttt{colgen.py} & 列生成下界 & \ref{ch:column-generation}\\
+\texttt{layered.py} & 分层图搜索、主备光路、并查集 & \ref{ch:layered-search}\\
+\texttt{regen.py} & 再生器共用的整数规划 & \ref{ch:regenerators-and-ports}\\
+\texttt{groom.py} & 业务疏导：装、拆、下界、精确解 & \ref{ch:regenerators-and-ports}\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+正文代码框直接从这些文件中截取，所以书上印的就是测试过的那一份。
+代码以好懂为先，没有做极致优化；用于生产时，建议用 C++ 或 Rust 重写最短路、首次命中和增量计算这三处。
+
+\subsection{在自己的程序里调用}
+\begin{Verbatim}[fontsize=\small]
+import sys; sys.path.insert(0, 'scripts')
+from orbook import rwa, colgen, layered
+from orbook.network import NSF, nsf_demands
+
+demands = nsf_demands(100)
+routes = rwa.candidate_routes(NSF, demands, K=5)
+plan, free = rwa.ksp_first_fit(NSF, routes, 16, list(demands))
+print(rwa.summary(NSF, demands, plan))          # (拒绝数, 总长)
+rwa.verify(NSF, demands, plan, 16)              # 独立核对有无冲突
+bound, price, _, _ = colgen.column_generation(NSF, demands, 16)
+print(bound, {e: p for e, p in price.items() if p > 1e-6})
+\end{Verbatim}
+
+\subsection{检查与重跑}
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{68mm}X@{}}
+\toprule
+命令（均在 \texttt{scripts/} 下） & 作用\\\midrule
+\texttt{check\_algorithms.py} & 在随机小图上，把每个精确算法与穷举或整数规划对照\\
+\texttt{check\_teaching\_claims.py} & 重新计算正文中标注过的数字，逐个比对\\
+\texttt{build\_generated.py --check} & 检查生成的表、曲线和代码框是否与源码一致\\
+\texttt{check\_book\_contract.py} & 检查章节、标签、引用、练习是否齐全\\
+\texttt{run\_experiments.py --check} & 重跑全部放大实验，与记录比对\\
+\texttt{port\_solver.py} & 重新记录\chapref{regenerators-and-ports}求解器的限时结果，约一分钟\\
+\texttt{build\_book.sh} & 构建 PDF\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+放大实验使用固定的随机种子，除计时和求解器限时结果以外，都可以逐位复现。
+\chapref{heap-comparison}的计时来自 \texttt{heap\_bench.cpp}，与机器有关：你的数字会不同，请看相对快慢，不要看绝对值。

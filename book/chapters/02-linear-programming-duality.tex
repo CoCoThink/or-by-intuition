@@ -1,0 +1,141 @@
+\chapterrule
+\section{线性规划与对偶：给资源标价，就得到证明}
+\label{ch:linear-programming-duality}
+
+序章给 A–B 标价 4、给 C–E 标价 2，几行算术就证明了 53 最优。
+这样的价格不是碰巧找到的。只要目标和约束都是一次式，每个问题都自带一组价格，它们就是另一个优化问题的解。
+本章用两个变量的例子把这件事看清楚。
+
+\subsection{机框里插哪种板卡最赚钱？}
+
+一个机框有 24 单位电力、6 个槽位。甲板卡每块赚 5，耗电 6，占 1 个槽位；
+乙板卡每块赚 4，耗电 4，占 2 个槽位。设甲、乙各插 $x_1,x_2$ 块，暂时允许取小数：
+\begin{equation}
+\begin{aligned}
+\max\quad & 5x_1+4x_2\\
+\text{满足}\quad & 6x_1+4x_2\le24 &&\text{（电力）}\\
+& x_1+2x_2\le6 &&\text{（槽位）}\\
+& x_1,x_2\ge0.
+\end{aligned}
+\label{eq:board-lp}
+\end{equation}
+目标和约束都是变量的一次式，这样的模型叫\term{lp}{线性规划}（Linear Programming，LP）。
+
+\begin{bookfigure}{fig:board-lp}{可行域是一个四边形，目标值沿法线方向增大，最后离开的点是顶点 $(3,1.5)$}{以甲、乙板卡数为坐标的可行多边形与目标等值线}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=105mm,height=62mm,xmin=0,xmax=6.6,ymin=0,ymax=4.2,
+ xlabel={$x_1$（甲）},ylabel={$x_2$（乙）},xtick={0,...,6},ytick={0,1,2,3,4}]
+\addplot[fill=blueback,draw=none] coordinates {(0,0)(4,0)(3,1.5)(0,3)} \closedcycle;
+\addplot[flowcolor,thick,domain=1.2:4] {6-1.5*x} node[pos=0,above right,font=\footnotesize]{电力};
+\addplot[teal,thick,domain=0:6] {3-0.5*x} node[pos=.93,above,font=\footnotesize]{槽位};
+\addplot[datacolor,dashed,domain=.8:2.4] {(12-5*x)/4} node[pos=.05,left,font=\footnotesize]{$12$};
+\addplot[datacolor,dashed,domain=1.6:4.2] {(21-5*x)/4} node[pos=0,above right,font=\footnotesize]{$5x_1+4x_2=21$};
+\addplot[only marks,mark=*,mark size=2pt,ink] coordinates {(0,0)(4,0)(3,1.5)(0,3)};
+\node[anchor=west,font=\footnotesize] at (axis cs:3.12,1.62) {$(3,1.5)$};
+\node[anchor=south west,font=\footnotesize] at (axis cs:4.02,.05) {$(4,0)$};
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+图~\ref{fig:board-lp} 中的阴影是所有可行解。目标值相同的点连成一条直线，赚得越多，直线越往右上移。
+移到即将离开阴影的一刻，它碰到的是一个角。所以\textbf{线性规划只要有最优解，就一定能在某个顶点上找到一个}。
+四个顶点的目标值依次是
+\[
+(0,0):0,\qquad (4,0):20,\qquad (3,1.5):21,\qquad (0,3):12.
+\]
+%@ f"最优值是 {milp.board_lp()[0]:.0f}"
+最优值是 21。单纯形法就是沿着顶点一步步往上走；内点法则从区域内部逼近。
+实际求解交给成熟的求解器即可：
+
+\codefile{lpdemo}{用 scipy 求解板卡问题，同时取出影子价格}
+
+\subsection{不看图，怎样证明 21 是上限？}
+
+假设你不会画图，只想说服别人“谁也赚不到比 21 更多”。
+办法是拿两条约束拼出目标。电力约束乘 $0.75$，槽位约束乘 $0.5$，再相加：
+\[
+\begin{array}{rcl}
+0.75\times(6x_1+4x_2) &\le& 0.75\times24=18\\
+0.5\times(\ x_1+2x_2) &\le& 0.5\times6=3\\\hline
+5x_1+4x_2 &\le& 21
+\end{array}
+\]
+左边正好拼成了利润。所以任何可行的插法都赚不到 21 以上，而 $(3,1.5)$ 正好赚 21。证明完毕。
+
+换一组乘数也能得到上界，只是未必这么紧。例如电力约束单独乘 1，得到 $5x_1+4x_2\le6x_1+4x_2\le24$。
+那么，\textbf{最紧的上界是多少？}设两个乘数为 $y_1,y_2\ge0$，要求拼出的系数不小于利润系数，再让右边尽量小：
+\begin{equation}
+\begin{aligned}
+\min\quad & 24y_1+6y_2\\
+\text{满足}\quad & 6y_1+y_2\ge5,\qquad 4y_1+2y_2\ge4,\qquad y_1,y_2\ge0.
+\end{aligned}
+\label{eq:board-dual}
+\end{equation}
+它也是一个线性规划，叫作原问题的\term{dual}{对偶问题}。
+两条约束都取等号，解得 $y_1=0.75,y_2=0.5$，目标值正好 $21$。
+
+\begin{idea}
+原问题在找解，对偶问题在找证明。
+任何一组对偶可行的乘数，都给出一个界；这叫\textbf{弱对偶}。
+对线性规划，最好的界恰好等于最优值；这叫\textbf{强对偶}。
+\end{idea}
+
+\subsection{乘数就是价格}
+
+$y_1=0.75$ 的单位是“每单位电力值多少利润”。检验一下：把电力从 24 加到 25，重解一遍，
+%@ f"$x=({','.join(tables.f(v,3) for v in milp.board_lp(25)[1])})$"
+%@ f"利润 ${milp.board_lp(25)[0]:.2f}$"
+得到 $x=(3.25,1.375)$，利润 $21.75$，正好多了 $0.75$。
+所以对偶变量又叫\term{shadow-price}{影子价格}：资源多一单位，最优值改变多少。
+
+有了价格，对偶约束也有了含义。甲板卡耗 6 单位电力、1 个槽位，按价格折算成本是 $6\times0.75+0.5=5$，恰好等于它的利润；
+假如还有一种丙板卡，赚 3，耗电 3，占 2 个槽位，成本是 $3\times0.75+2\times0.5=3.25>3$，不必考虑。
+\textbf{不用重解，就能判断一个新选项值不值得加入}，列生成（\chapref{column-generation}）靠的正是这一步。
+
+\begin{warningbox}
+影子价格只在一定范围内有效。电力加到 36 时，最优插法变成 $(6,0)$，槽位先用光；此后再加电力，利润不再增加，电力的价格降为 0。
+\end{warningbox}
+
+\subsection{用不完的资源不值钱}
+
+若某种资源在最优解里有剩余，再多给一点也没用，价格应为 0。
+反过来，价格大于 0 的资源一定用光了。同样，只要某种板卡真的插了，它的成本与利润必相等；成本高于利润的，数量一定是 0。
+这组“至少一个为零”的关系叫\term{complementary}{互补松弛}：
+\[
+y_i\times(\text{资源 }i\text{ 的剩余})=0,\qquad
+x_j\times(\text{成本}_j-\text{利润}_j)=0.
+\]
+板卡例子中两种资源都用光，两种板卡都插了，四个乘积全为零。
+互补松弛可以当作检查表：给出一对原解和价格，逐项核对，全部为零就是最优。
+
+\subsection{回到六条业务：每根光纤都是一种资源}
+\label{sec:price-certificate}
+
+最小化问题的道理相同，只是界从下面来。序章里每根光纤的容量是 2，标价 $\mu_e\ge0$。
+任何可行方案满足“付出的过路费 $\le2\sum_e\mu_e$”，因此
+\begin{equation}
+\text{总长度}\ \ge\ \sum_{d}\min_{p}\Big(\ell_p+\sum_{e\in p}\mu_e\Big)-2\sum_e\mu_e.
+\label{eq:price-bound}
+\end{equation}
+右边每一项都是一次最短路。取 $\mu_{AB}=4,\mu_{CE}=2$，右边等于 $65-12=53$。
+再用互补松弛核对方案丙：标了价的 A–B、C–E 都正好用满 2 条；
+每条业务走的路都是综合价最小的，例如 d2 走 A–C–D，综合价 13，与 A–B–D 的 $9+4=13$ 相等。两边都对得上，所以最优。
+
+价格也解释了谁该让路。A–B 每被占一次就要付 4，而 d2 绕道只多走 4，绕与不绕一样划算；
+d4 绕道 A–C–E–B 要多走 14，还得经过收费的 C–E，绝不该让它让路。
+
+\begin{proofbox}[title={{\symboliconfont ★} 选读：写成一般形式}]
+原问题 $\max\{\vect c^\top\vect x:A\vect x\le\vect b,\ \vect x\ge0\}$ 的对偶是
+$\min\{\vect b^\top\vect y:A^\top\vect y\ge\vect c,\ \vect y\ge0\}$。
+对任意一对可行的 $\vect x,\vect y$，
+\[
+\vect c^\top\vect x\ \le\ (A^\top\vect y)^\top\vect x=\vect y^\top(A\vect x)\ \le\ \vect y^\top\vect b.
+\]
+两个不等号分别用到 $\vect x\ge0$ 和 $\vect y\ge0$，这就是弱对偶。两处同时取等，恰好就是互补松弛。
+若某条约束是等式，对应的乘数可正可负；若某个变量可正可负，对应的对偶约束是等式。
+\end{proofbox}
+
+\chapterchecks{linear-programming-duality}
+
+\par\smallskip
+线性规划给出了 21，但 1.5 块板卡插不进机框。下一章处理只能取整数的情形，线性规划在那里换了一个身份：专门提供界。

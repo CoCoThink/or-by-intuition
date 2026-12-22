@@ -1,0 +1,121 @@
+\chapterrule
+\section{拉格朗日松弛：不禁止超限，改为罚款}
+\label{ch:lagrangian-relaxation}
+
+\chapref{multi-label}求过“长度不超过 13 的最便宜的路”，答案是费用 9。
+没有长度上限时，一次 Dijkstra 就能解决；加上这一条，问题立刻变难。
+本章换个思路：\textbf{把难处理的那条约束从约束里拿掉，换成目标里的罚款。}
+每次只解一个最短路，却能得到可靠的下界，配合一点枚举就能证明最优。
+
+\subsection{超过 13 的部分，每单位罚 \texorpdfstring{$\lambda$}{λ}}
+
+取一个单价 $\lambda\ge0$。一条费用 $c$、长度 $\ell$ 的路，应付
+\[
+c+\lambda(\ell-13).
+\]
+超限就罚款，不足 13 反而得到奖励。定义
+\begin{equation}
+L(\lambda)=\min_{p}\big[c_p+\lambda(\ell_p-13)\big]
+=\min_p\big[c_p+\lambda\ell_p\big]-13\lambda.
+\label{eq:lagrangian}
+\end{equation}
+右边的最小化没有任何额外约束，每条边的长度取“费用 $+\lambda\times$ 长度”，一次 Dijkstra 就能求出。
+
+\subsection{罚款之后，得到的一定是下界}
+
+合格的路满足 $\ell_p\le13$，罚款项不大于 0，应付金额不超过它的费用。
+最便宜的合格路也是如此，再对所有路取最小只会更小，所以
+\[
+L(\lambda)\ \le\ \text{最优费用},\qquad\text{对任何 }\lambda\ge0.
+\]
+这叫\term{lagrangian}{拉格朗日松弛}。取 $\lambda=0$，得到最便宜的路，$L(0)=6$；
+取 $\lambda=1$，各路应付 $6+4=10,\ 7+1=8,\ 9+0=9,\ 10-1=9$，$L(1)=8$，更紧了。
+但 $\lambda=3$ 时，A–B–E–F 应付 $10-3=7$，界又退回 7：罚得太重，算法只顾求短，奖励反而拿得太多。
+
+\subsection{把每条路画成一条直线}
+
+以 $\lambda$ 为横轴，每条路的应付金额是一条直线，斜率为 $\ell_p-13$。$L(\lambda)$ 是所有直线的下边缘：
+
+\begin{bookfigure}{fig:lagrangian}{$L(\lambda)$ 是各条直线的下包络，在 $\lambda=1.5$ 处达到最高 $8.5$；最优路 A–B–D–F 的水平线始终在包络上方}{四条路的罚后费用直线及其下包络}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=128mm,height=72mm,xmin=0,xmax=3.15,ymin=5.5,ymax=11.2,
+ xlabel={$\lambda$（每百公里罚款）},ylabel={应付金额},xtick={0,.333,1,1.5,2,3},xticklabels={0,$\frac13$,1,1.5,2,3},ytick={6,7,8,9,10,11}]
+\addplot[muted,domain=0:1.2] {6+4*x} node[pos=.93,left,font=\footnotesize]{A–C–D–F};
+\addplot[muted,domain=0:3] {7+x} node[pos=.96,above,sloped,font=\footnotesize]{A–C–E–F};
+\addplot[teal,thick,densely dotted,domain=0:3] {9} node[pos=.86,below,font=\footnotesize]{A–B–D–F（最优）};
+\addplot[muted,domain=0:3] {10-x} node[pos=.05,above right,font=\footnotesize]{A–B–E–F};
+\addplot[datacolor,line width=2pt] coordinates {(0,6)(.3333,7.3333)(1.5,8.5)(3,7)} node[pos=1,below,font=\footnotesize]{$L(\lambda)$};
+\addplot[only marks,mark=*,mark size=2.4pt,datacolor] coordinates {(1.5,8.5)};
+\node[font=\footnotesize,anchor=north] at (axis cs:1.5,8.35) {$8.5$};
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+若干条直线取最小，得到一条向上拱的折线。最高点是能得到的最好下界：
+\[
+\max_{\lambda\ge0}L(\lambda)=L(1.5)=8.5.
+\]
+求这个最大值的问题叫\term{lagrangian-dual}{拉格朗日对偶问题}。
+
+\subsection{怎样找到最高点？割线法}
+
+最高点左边，最优路太长（斜率为正）；右边，最优路合格（斜率不为正）。
+每次保留两条路：一条便宜但超限，一条合格但较贵。让两条直线相交，就得到下一个 $\lambda$：
+\begin{equation}
+\lambda=\frac{c_{\text{短}}-c_{\text{便宜}}}{\ell_{\text{便宜}}-\ell_{\text{短}}}.
+\label{eq:larac}
+\end{equation}
+在这个 $\lambda$ 上求最短路。若出现更低的路，就用它替换其中一端；若没有更低的，交点就是最高点。
+\begin{booktable}
+\input{generated/tab-larac}
+\end{booktable}
+第 1 轮，$\lambda=(10-6)/(17-12)=0.8$，得到新路 A–C–E–F，它长 14，仍超限，替换便宜的一端。
+第 2 轮，$\lambda=(10-7)/(14-12)=1.5$，没有更低的，停止。
+%@ f"L(1.5)={larac(C,L,'A','F',13)[0]}" 
+两轮就得到 $L(1.5)=8.5$，手里还有一个合格的路 A–B–E–F，费用 10。
+\rerun{larac}
+
+\codefile{larac}{单约束的割线法，文献中常称 LARAC}
+
+\subsection{界是 8.5，最优是 9，差在哪里？}
+
+A–B–D–F 的水平线在图中始终压不到包络上：没有哪个 $\lambda$ 能让它成为最便宜的选择。
+$\lambda$ 小于 1.5 时，A–C–E–F 更便宜；大于 1.5 时，A–B–E–F 更便宜。
+最优值与最好下界之差 $9-8.5=0.5$ 叫\term{duality-gap}{对偶间隙}。整数问题一般都有间隙，线性规划没有。
+
+有间隙不等于没有办法。
+
+\noindent\textbf{利用整数性。}费用都是整数，下界 8.5 可以上取整为 9。只要找到费用 9 的合格路，它就最优。
+
+\noindent\textbf{按罚后费用枚举。}固定 $\lambda=1.5$，用 K 短路按应付金额从小到大列出路：
+\begin{booktable}
+\begin{tabular}{@{}clcccl@{}}
+\toprule
+第几条 & 路 & 应付金额 & 长度 & 费用 & 结论\\\midrule
+1 & A–C–E–F & $8.5$ & 14 & 7 & 超限\\
+2 & A–B–E–F & $8.5$ & 12 & 10 & 合格，上界 10\\
+3 & A–B–D–F & $9$ & 13 & 9 & 合格，上界降为 9\\
+4 & A–C–D–F & $12$ & 17 & 6 & 应付金额 $\ge9$，停止\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+还没列出的路，应付金额至少是 12，而合格路的费用不低于应付金额，所以不可能比 9 更便宜。
+\textbf{先用对偶把界抬高，再在很小的范围里枚举，间隙就补上了。}
+
+\subsection{选哪条约束来松弛？}
+
+原则是：\textbf{拿走之后，剩下的问题要好解。}
+\begin{itemize}
+\item 松弛长度上限，剩下的是最短路。
+\item 松弛各条业务共用光纤的容量，剩下的问题按业务拆开，每条业务各求一次最短路。下一章就这样做。
+\item 松弛“每座城市恰好进出各一次”，剩下的是最小生成树，下一章末尾用它给巡回路线定下界。
+\end{itemize}
+若剩下的问题太容易，容易到它的线性松弛本来就给出整数解，那么拉格朗日界与线性松弛界相等。
+要得到更紧的界，得保留一部分有难度、但仍可解的结构。
+
+\begin{warningbox}
+罚款针对“$\le$”约束，$\lambda$ 不能为负。若约束写成等式，$\lambda$ 可正可负；若是“$\ge$”，先两边取负再写罚款项。
+符号弄反，得到的就不是下界。检查办法很简单：把最优解代进去，罚款项必须不大于 0。
+\end{warningbox}
+
+\chapterchecks{lagrangian-relaxation}

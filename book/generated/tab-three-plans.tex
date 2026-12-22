@@ -1,0 +1,15 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lccc@{}}
+\toprule
+业务 & 甲：只走最短路 & 乙：不行就换第二短 & 丙：最优方案\\\midrule
+d1（A–F） & A–B–E–F，$\lambda_1$ & A–B–E–F，$\lambda_1$ & A–B–E–F，$\lambda_2$\\
+d2（A–D） & A–B–D，$\lambda_2$ & A–B–D，$\lambda_2$ & A–C–D，$\lambda_1$\\
+d3（A–E） & \textbf{拒绝} & A–C–E，$\lambda_1$ & A–C–E，$\lambda_2$\\
+d4（A–B） & \textbf{拒绝} & A–C–E–B，$\lambda_2$ & A–B，$\lambda_1$\\
+d5（B–F） & B–E–F，$\lambda_2$ & B–D–F，$\lambda_1$ & B–E–F，$\lambda_1$\\
+d6（C–E） & C–E，$\lambda_1$ & C–D–F–E，$\lambda_2$ & C–E，$\lambda_1$\\
+\midrule
+拒绝条数 & 2 & 0 & 0\\
+总长度 & 35 & 73 & 53\\
+\bottomrule
+\end{tabular}}

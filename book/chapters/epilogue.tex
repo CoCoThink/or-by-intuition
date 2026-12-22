@@ -1,0 +1,73 @@
+\markboth{终章}{终章}
+\section*{终章：六座城市，走过全书}
+\addcontentsline{toc}{section}{终章：六座城市，走过全书}
+\makeatletter\def\@currentlabel{终章}\makeatother\label{ch:epilogue}
+
+全书的算法几乎都在同一张六城网上算过一遍。把它们的答案放在一起，可以看清每件工具各管什么：
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{47mm}X@{\hspace{3mm}}r@{}}
+\toprule
+问题 & 工具与答案 & 出处\\\midrule
+A 到 F 怎样最短？ & Dijkstra、A*：A–B–E–F，12 & 第~\ref*{ch:dijkstra}、\ref*{ch:a-star}~章\\
+备几条候选？ & Yen：12、13、14、17 & 第~\ref*{ch:k-shortest-paths}~章\\
+主备两条不共用光纤？ & Bhandari、Suurballe：$13+14=27$ & 第~\ref*{ch:disjoint-paths}、\ref*{ch:disjoint-paths-worked}~章\\
+长度不超过 13，最便宜的？ & 多标签：A–B–D–F，费用 9 & 第~\ref*{ch:multi-label}~章\\
+同一问题的下界？ & 拉格朗日松弛：8.5，取整得 9 & 第~\ref*{ch:lagrangian-relaxation}~章\\
+必须经过 B、C、E？ & BHK：20 & 第~\ref*{ch:bellman-held-karp}、\ref*{ch:bellman-held-karp-worked}~章\\
+走遍六城再回来？ & 相邻交换停在 29；2-opt、禁忌、ALNS 得到 27 & 第~\ref*{ch:neighborhood-search}–\ref*{ch:adaptive-large-neighborhood}~章\\
+又省钱又短？ & 帕累托前沿上 4 条路 & 第~\ref*{ch:multi-objective}~章\\
+六条业务，两个波长？ & 总长 53，对偶价格与列生成证明最优 & 第~\ref*{ch:projected-dual-ascent}、\ref*{ch:column-generation}~章\\
+三条业务带保护，几台再生器？ & 整数规划：共用并联合选路，4 台减到 2 台 & 第~\ref*{ch:regenerators-and-ports}~章\\
+八条小流量，几个端口？ & 疏导：16 个减到 12 个，等于下界 & 第~\ref*{ch:regenerators-and-ports}~章\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+\subsection*{重新看序章的方案丙}
+
+序章里，方案丙像是凭空出现的，价格 4 和 2 也像是凭空出现的。现在两者都有了来历。
+
+\textbf{方案从哪里来？}把 d4 提到最前，其余按到达次序，每条业务只备 2 条候选，首次命中就得到 53；
+在 720 种次序里搜索，很快就会遇到它。
+%@ "提到最前" if summary(L,DEMANDS,ksp_first_fit(L,candidate_routes(L,DEMANDS,2),W,['d4','d1','d2','d3','d5','d6'])[0])==(0,53) else "错"
+
+\textbf{证明从哪里来？}从全 0 的价格开始，哪根光纤挤就涨价，十几轮后界升到 53；或者用列生成，三轮就精确得到 A–B 收 4、C–E 收 2。
+
+一边往下压，一边往上抬，两边在 53 碰头。这是全书最想留给你的画面。
+
+\subsection*{四个反复出现的想法}
+
+\noindent\textbf{一、只记住影响未来的信息。}
+Dijkstra 只记最短距离；多了长度上限，就记（费用，长度）；多了必经点，就记去过哪些；多了波长，就记在哪一层。
+状态设计对了，后面的计算往往只是老办法再用一次。
+
+\noindent\textbf{二、把难的约束换成价格。}
+势函数、过路费、罚金、降低成本，名字不同，做的是同一件事：让局部的决定感受到全局的代价。
+价格合适时，各自打算的结果自然就协调了。
+
+\noindent\textbf{三、允许反悔。}
+残量图的反向弧、禁忌搜索的上坡、ALNS 的拆除，都在纠正先前的贪心。贪心并不坏，不能反悔的贪心才坏。
+
+\noindent\textbf{四、解和界要一起找。}
+没有界，就不知道该不该继续找。即使界不紧，它也能告诉你还剩多少余地。
+
+\subsection*{遇到新问题时，按这个次序想}
+
+\begin{enumerate}
+\item 用两三个对象造一个手算得动的小例子，把最优解枚举出来，留作以后的测试数据。
+\item 写出变量、约束、目标。分清哪些必须满足，哪些只是希望。
+\item 去掉哪一条约束，它就变成最短路、最小生成树或别的熟悉问题？那条约束就是难点，也是松弛的对象。
+\item 规模小，用动态规划、多标签或求解器求精确解。规模大，先写一个快而简单的构造方法。
+\item 为评价函数提速，然后在它上面做邻域搜索；卡住了，再加禁忌表或破坏—修复。
+\item 算一个下界，报告差距。
+\item 换数据、换负载、换随机种子，看结论还站不站得住。
+\end{enumerate}
+
+\subsection*{接下来读什么、做什么}
+
+最有收获的练习，是把自己手头的网络换进 \texttt{scripts/orbook/network.py}，重跑书中的表，看哪些数字变了，哪些结论没变。
+想深入某个方向，附录~\ref*{app:sources}列出了各章的原始文献。
+
+本书没有展开的方向也值得一看：需求不确定时的随机规划与鲁棒优化，非线性目标下的凸优化，整数规划的割平面理论，以及用机器学习为启发式挑选算子。
+它们都建立在同一组问题之上：怎样写下问题，怎样找到解，怎样知道它有多好。

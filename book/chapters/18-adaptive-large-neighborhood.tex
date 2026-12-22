@@ -1,0 +1,109 @@
+\chapterrule
+\section{自适应大邻域搜索：拆掉一片，重新装好}
+\label{ch:adaptive-large-neighborhood}
+
+前两章每次只改两三条边。有些缺陷要同时挪动好几个点才能修好，小改的每一步都变差，翻坡也翻不过去。
+\term{lns}{大邻域搜索}（Large Neighborhood Search，LNS）一次拆掉一批点，再把它们重新插回去。
+\term{alns}{自适应大邻域搜索}（ALNS）更进一步：准备好几种拆法和装法，让程序根据战绩决定多用哪一种。
+这个框架由 Ropke 与 Pisinger 在取送货问题上提出，如今常用于各类路径、排班和网络规划问题。
+
+\subsection{手算一轮：拆 D 和 E}
+
+从 A–B–E–F–D–C 出发，长 29，它是相邻交换的局部最优。拆掉 D 和 E，剩下 A–B–F–C，长 $3+9+8+6=26$。
+把一个点插进某一段，长度的增量是“去两段减去原来一段”。算出每个位置的增量：
+\begin{booktable}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+待插的点 & A–B 之间 & B–F 之间 & F–C 之间 & C–A 之间 & 最好 & 次好 $-$ 最好\\\midrule
+D & 12 & \textbf{1} & 3 & 10 & 1 & \textbf{2}\\
+E & 12 & \textbf{0} & 0 & 8 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+%@ (lambda D: [" & ".join(str(c) for c in [dict((p,x) for x,p in insertion_costs(D,tuple('ABFC'),v))[k] for k in (1,)]) for v in 'DE'])(closure(L)[0])
+
+\noindent\textbf{贪心插入}每次做眼前最便宜的一步：E 的增量是 0，先把它插到 B–F 之间，得到 A–B–E–F–C；
+再插 D，最便宜的位置在 F–C 之间，加 3。结果又是 A–B–E–F–D–C，长 29，白忙一场。
+
+\noindent\textbf{遗憾插入}先问：错过最好的位置，谁损失最大？E 有两个位置都是 0，不着急；D 错过 B–F 就要多付 2，应当先插。
+D 插到 B–F 之间，长 27；E 再插到 F–C 之间，增量 0。得到 A–B–D–F–E–C，长 27，最优。
+
+\begin{idea}
+B–F 之间这个位置，D 和 E 都看中了。贪心让给了出价低的 E，遗憾值让给了更离不开它的 D。
+这与序章里“谁让路”的道理相同：先安排没有退路的。
+\end{idea}
+
+\codefile{repair}{两种装法：贪心插入与遗憾插入}
+
+\subsection{拆哪里？三种常用拆法}
+
+\begin{itemize}
+\item \textbf{随机拆。}不带偏见，保证多样。
+\item \textbf{拆最贵的。}拆掉使路线绕远最多的点。单用它，每次拆的都差不多，所以排序时乘一个随机系数。
+\item \textbf{拆相关的。}选一个点，连同离它最近的几个一起拆。它们彼此替换位置的余地最大。
+\end{itemize}
+
+\codefile{destroy}{三种拆法}
+
+拆的数量是最重要的参数。拆太少，装回去还是老样子；拆太多，等于重新构造，前面的成果都丢了。
+
+\subsection{接不接受？}
+
+新解更好就接受；更差时，照搬模拟退火的办法，以 $\exp(-\Delta/T)$ 的概率接受，$T$ 逐渐降低。
+也可以用更简单的规则：不比历史最好值差 1\% 以上就接受。
+
+\subsection{让战绩决定用谁}
+
+每种拆法、装法各有一个权重，按权重的比例抽签，叫\textbf{轮盘赌}。用过之后按结果记分，本书代码取：
+刷新纪录 9 分，比当前解好 4 分，变差但被接受 1 分，其余 0 分。
+每 50 轮为一段，段末用平均得分更新权重：
+\begin{equation}
+w\leftarrow(1-\rho)\,w+\rho\,\frac{\text{本段得分}}{\text{本段使用次数}}.
+\label{eq:alns-weight}
+\end{equation}
+$\rho=0.2$ 时，某拆法权重为 1，本段用了 20 次，得 30 分，新权重为 $0.8\times1+0.2\times1.5=1.1$。
+权重还设了下限 0.05，再差的方法也偶尔有机会，因为它可能在后期才有用。
+
+\codefile{alns}{完整的 ALNS 主循环}
+
+\begin{bookfigure}{fig:alns-weights}{60 点巡回上三种拆法的权重变化。后期很难再有改进，所有权重一起下降，起作用的是它们的比例}{三种破坏算子的权重随轮次变化}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=145mm,height=56mm,xmin=0,xmax=2000,ymin=0,xlabel={轮次},ylabel={权重},legend pos=north east]
+\addplot[blue,thick] table[x=k,y=random]{generated/plot-alns.dat};
+\addplot[orange,thick,densely dashed] table[x=k,y=worst]{generated/plot-alns.dat};
+\addplot[purple,thick,densely dotted] table[x=k,y=related]{generated/plot-alns.dat};
+\legend{随机拆,拆最贵的,拆相关的}
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{参数不对，再聪明的框架也没用}
+
+60 个随机点，从 632 出发，每种设置用 5 个随机种子各跑 2000 轮：
+\begin{booktable}
+\input{generated/tab-alns-settings}
+\end{booktable}
+每次只拆 3 到 8 个点时，几乎每个种子都卡在 588；拆 4 到 15 个点，配上较高的温度，5 次中有 4 次到达 564。
+%@ f"5 次中有 {EXP['alns_60'][2]['best'].count(564)} 次到达 564"
+第一组的五个结果一模一样，看上去很稳定，其实是一起困在了同一个地方。\textbf{结果稳定不等于结果好，要和下界比。}
+\rerun{alns-settings}
+
+\subsection{把几种方法放在一起比}
+
+\begin{booktable}
+\input{generated/tab-tour-60}
+\end{booktable}
+最后一行的 564 来自\chapref{projected-dual-ascent}的 1-树界。ALNS 和模拟退火都找到了长度 564 的路线，与下界相等。
+\textbf{启发式本身不保证最优，但它的解碰上了独立算出的下界，最优性就得到了证明。}
+
+比较时还要看代价。ALNS 每轮要重算许多插入位置，一轮的工作量远大于退火的一步；表中退火走了 20 万步，ALNS 只走了 2000 轮。
+对没有复杂约束的纯巡回问题，简单的退火已经很有竞争力。
+ALNS 的优势在约束多的问题上：时间窗、容量、兼容性都放进“能不能插、插入多贵”里，拆法和装法几乎不用改。
+\rerun{tour-60}
+
+\begin{warningbox}
+自适应权重常被当成 ALNS 的灵魂，其实多数收益来自拆装本身。
+先用固定的相等权重跑通，确认每种拆法、装法单独使用都合理，再打开自适应，并比较有没有真的变好。
+\end{warningbox}
+
+\chapterchecks{adaptive-large-neighborhood}

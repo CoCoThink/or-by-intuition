@@ -1,0 +1,16 @@
+def bhk(dist, s, t, must):
+    """从 s 出发，经过 must 中每个点，到 t 结束。返回 (长度, 次序, 表)。"""
+    table = {(frozenset([v]), v): (dist[s][v], s) for v in must}
+    for size in range(2, len(must) + 1):
+        for group in combinations(must, size):
+            S = frozenset(group)
+            for v in group:                  # v 是最后访问的必经点
+                table[S, v] = min((table[S - {v}, u][0] + dist[u][v], u)
+                                  for u in group if u != v)
+    S = frozenset(must)
+    total, v = min((table[S, v][0] + dist[v][t], v) for v in must)
+    order = [t]
+    while v != s:                            # 沿“上一个点”倒着走回去
+        order.append(v)
+        S, v = S - {v}, table[S, v][1]
+    return total, tuple([s] + order[::-1]), table

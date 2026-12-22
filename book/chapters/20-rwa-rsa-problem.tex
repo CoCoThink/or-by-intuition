@@ -1,0 +1,155 @@
+\chapterrule
+\section{RWA 与 RSA：只多了一条“颜色要一致”，难在哪里？}
+\label{ch:rwa-rsa-problem}
+
+序章的六条业务现在有了名字。给每条业务选一条路，再配一个波长，叫作\term{rwa}{路由与波长分配}（Routing and Wavelength Assignment，RWA）。
+规则只有两条：
+\begin{itemize}
+\item \textbf{互斥}：同一根光纤上，一个波长只给一条业务。
+\item \textbf{一致}：一条业务从头到尾用同一个波长，中途不能换。
+\end{itemize}
+第一条不难，数一数就行。真正麻烦的是第二条。
+
+\subsection{每根光纤都没超载，波长仍然不够}
+
+三条业务走 A–B–D、A–B–E、D–B–E。A–B、B–D、B–E 三根光纤上各有 2 条业务，看起来两个波长正好。
+试着分配：A–B–D 用 $\lambda_1$，A–B–E 与它共用 A–B，只能用 $\lambda_2$；D–B–E 与前者共用 B–D、与后者共用 B–E，两个波长都用不了。
+
+\begin{bookfigure}{fig:conflict}{左：三条光路两两共用一根光纤。右：冲突图是三角形，三个点必须用三种颜色}{三条光路与对应的三角形冲突图}
+\begin{tikzpicture}[x=13mm,y=10mm]
+\coordinate (A) at (0,2);\coordinate (B) at (2,4);\coordinate (D) at (6,4);\coordinate (E) at (6,0);
+\draw[linegray,line width=5pt] (A)--(B)--(D) (B)--(E);
+\begin{scope}[line width=1.5pt]
+\draw[blue] ([xshift=-1.5pt,yshift=1.5pt]A)--([xshift=-1.5pt,yshift=2.4pt]B)--([yshift=2.4pt]D);
+\draw[orange,densely dashed] ([xshift=1.5pt,yshift=-1.5pt]A)--([xshift=-1pt,yshift=-2.4pt]B)--([xshift=-1.5pt,yshift=-1.5pt]E);
+\draw[purple,densely dotted] ([yshift=-2pt]D)--([xshift=4pt,yshift=-2pt]B)--([xshift=2pt,yshift=1.5pt]E);
+\end{scope}
+\foreach \n in {A,B,D,E} \node[circle,draw=ink,fill=white,line width=1pt,minimum size=7mm,inner sep=0pt,font=\sffamily\bfseries] at (\n) {\n};
+\begin{scope}[shift={(8.3,.6)},every node/.style={draw=linegray,fill=paper,rounded corners=2pt,font=\footnotesize,minimum height=7mm,minimum width=17mm}]
+\node (p) at (1.3,3) {A–B–D};\node (q) at (0,0) {A–B–E};\node (r) at (2.6,0) {D–B–E};
+\draw[thick] (p)--(q)--(r)--(p);
+\end{scope}
+\end{tikzpicture}
+\end{bookfigure}
+
+把每条光路画成一个点，共用任何一根光纤的两点连一条线，得到\term{conflict}{冲突图}。
+分配波长就是给点涂颜色，相连的点不能同色。
+%@ "需要三种颜色" if max(greedy_color(conflict_graph({'a':tuple('ABD'),'b':tuple('ABE'),'c':tuple('DBE')})).values())==2 and max(loads({'a':tuple('ABD'),'b':tuple('ABE'),'c':tuple('DBE')}).values())==2 else "错"
+三个点两两相连，需要三种颜色，尽管每根光纤的\textbf{负载}只有 2。
+
+负载给出的是下界：波长数至少等于最大负载。
+如果网络是一条直线，光路就是线段，负载总是够用；一旦有了分叉和环，就可能不够。
+如果每座城市都能转换波长，“一致”这条要求消失，也只需看负载，但转换器很贵。
+
+\codefile{color}{冲突图与贪心着色：先涂邻居多的}
+
+贪心着色用的颜色数不超过最大度数加 1，不保证最少。一般图的最少着色是 NP 难的，所以即使路已经选定，RWA 也不容易。
+
+\subsection{写成整数规划}
+
+让 $x_{d,p,w}=1$ 表示业务 $d$ 走路 $p$、用波长 $w$，$y_d=1$ 表示拒绝：
+\begin{equation}
+\begin{aligned}
+\min\ &\sum_{d,p,w}\ell_p\,x_{d,p,w}+M\sum_dy_d\\
+\text{使得 }&\sum_{p,w}x_{d,p,w}+y_d=1 &&\text{每条业务要么放下，要么拒绝}\\
+&\sum_{d}\sum_{p\ni e}x_{d,p,w}\le1 &&\text{每根光纤 }e\text{、每个波长 }w\text{ 至多一条}\\
+&x_{d,p,w},\,y_d\in\{0,1\}.
+\end{aligned}
+\label{eq:rwa-ilp}
+\end{equation}
+“一致”已经藏在变量里：整条路只有一个 $w$。
+六条业务共有 36 条简单路，乘 2 个波长是 72 个变量，求解器立刻给出 53。
+%@ ["共有 36 条简单路" if sum(len(list(simple_paths(L,*st))) for st in DEMANDS.values())==36 else "错", "给出 53" if milp.rwa_ilp(L,DEMANDS,2)[:2]==(53,0) else "错"]
+
+放大之后有两个障碍。
+
+\noindent\textbf{路太多。}NSFNET 上从 1 号到 14 号有 101 条简单路，100 条业务、16 个波长，变量有十几万个；节点再多一倍，路就数不清了。
+对策是只留候选路（\chapref{ksp-pipeline}），或者用到时才生成（\chapref{column-generation}）。
+%@ f"有 {EXP['ksp']['simple_1_14']} 条简单路"
+
+\noindent\textbf{波长可以互换。}把 $\lambda_1$ 与 $\lambda_2$ 整体对调，方案没有实质变化。
+16 个波长有 $16!\approx2\times10^{13}$ 种这样的重命名，分支定界会把同一个方案反复搜索。
+这叫\term{symmetry}{对称性}，是整数规划变慢的常见原因。
+
+\subsection{占用表：一个整数记一根光纤}
+
+无论用什么算法，最频繁的操作都是问：“这条路上，哪些波长处处空闲？”
+给每根光纤一个二进制数，第 $i$ 位为 1 表示第 $i$ 个波长空闲。沿路做按位与，剩下的 1 就是答案。
+以 8 个波长、三根光纤为例（最右边是 0 号波长）：
+\begin{booktable}
+\begin{tabular}{@{}ll@{}}
+\toprule
+光纤 1 & \texttt{10110110}\\
+光纤 2 & \texttt{11010111}\\
+光纤 3 & \texttt{01111110}\\\midrule
+按位与 & \texttt{00010110}\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+%@ f"\\texttt{{{0b10110110&0b11010111&0b01111110:08b}}}"
+波长 1、2、4 处处空闲。取编号最小的一个，叫\term{first-fit}{首次命中}。
+它把占用往低编号集中，留出整块的高编号波长，简单而且效果好。
+64 个以内的波长只占一个机器字，一次与运算就检查完全部。
+
+\subsection{RSA：从一格一个，到连续好几格}
+
+老式网络把频谱切成等宽的波长。弹性光网络切得更细，每格称为一个\textbf{频隙}（常见 12.5 GHz），大业务占多格，小业务占少格。
+选路并分配频隙叫\term{rsa}{路由与频谱分配}（Routing and Spectrum Assignment，RSA），规则变成三条：
+\begin{itemize}
+\item \textbf{不重叠}：同一根光纤上，一个频隙只给一条业务。
+\item \textbf{一致}：沿途各根光纤占用相同编号的频隙。
+\item \textbf{连续}：占用的频隙必须相邻，不能东一格西一格。
+\end{itemize}
+每条业务只要一格时，RSA 就是 RWA，所以 RSA 至少同样难。
+
+连续性也能用位运算检查。要两格相邻，把掩码与右移一位的自己再做一次与：
+\[
+\texttt{00010110}\ \&\ \texttt{00001011}=\texttt{00000010},
+\]
+只有第 1 位为 1，说明从 1 号开始有两格连续空闲（1 和 2）；4 号虽然空闲，却是孤零零一格。
+%@ f"\\texttt{{{(0b00010110&(0b00010110>>1)):08b}}}"
+要 $n$ 格连续，就重复 $n-1$ 次。
+
+\codefile{mask}{占用表与首次命中；\texttt{width} 大于 1 时就是 RSA}
+
+空闲的格子总数够，却凑不出连续的一段，叫\term{fragmentation}{碎片}。
+RSA 的许多研究都围绕它展开：怎样分配能少留碎片，怎样在不中断业务的情况下整理。
+
+\subsection{一条业务要几格？和距离有关}
+
+信号越复杂，每格装的数据越多，能走的距离也越短。下表是便于计算的\textbf{示意}数值，实际取值以设备手册为准：
+\begin{booktable}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+调制格式（双偏振） & 每频隙容量 & 示意距离上限 & 400 Gb/s 所需频隙\\\midrule
+QPSK & 50 Gb/s & 30（百公里） & $8+1=9$\\
+8QAM & 75 Gb/s & 15 & $6+1=7$\\
+16QAM & 100 Gb/s & 8 & $4+1=5$\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+多出的一格是\textbf{保护带}，防止相邻业务互相干扰。
+于是短路有双重好处：经过的光纤少，每根光纤上占的格子也少。
+实现时，对每条候选路先按长度选出能用的最高效格式，算出需要的格数，再查占用表。加上调制后，问题常写作 RMSA。
+
+\subsection{目标和场景}
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{28mm}XX@{}}
+\toprule
+ & 静态（离线） & 动态（在线）\\\midrule
+业务 & 一次全给出 & 逐条到达，用完离开\\
+可以利用 & 任意安排处理次序，反复改进 & 只知道当前占用，已开通的通常不能动\\
+常用目标 & 拒绝最少，总长最短，或用到的最大波长编号最小 & 长期阻塞率最低\\
+时间预算 & 分钟到小时 & 毫秒到秒\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+本书主要讨论静态问题：先让拒绝数最少，再让总长最短，合成目标为 $100\times$ 拒绝数 $+$ 总长。
+六城网里 $M=100$ 大于任何一条路的长度，拒绝一条业务总不划算，除非实在放不下。
+
+\begin{warningbox}
+文献里 continuity 与 contiguity 常被混译。本书固定用法：沿途用同一编号叫\textbf{一致}（continuity），同一光纤上的频隙相邻叫\textbf{连续}（contiguity）。
+\end{warningbox}
+
+\chapterchecks{rwa-rsa-problem}

@@ -1,0 +1,14 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}clcll@{}}
+\toprule
+次序 & 弹出的路 & (费用, 长度) & 扩展出的标签 & 超过 13，剪掉\\\midrule
+1 & A & (0, 0) & B(2, 3)，C(1, 6) & —\\
+2 & A–C & (1, 6) & D(5, 13)，E(3, 11) & —\\
+3 & A–B & (2, 3) & D(8, 9)，E(6, 9) & —\\
+4 & A–C–E & (3, 11) & — & B(7, 17)，F(7, 14)\\
+5 & A–C–D & (5, 13) & — & B(11, 19)，F(6, 17)\\
+6 & A–B–E & (6, 9) & F(10, 12) & C(8, 14)\\
+7 & A–B–D & (8, 9) & F(9, 13) & C(12, 16)\\
+8 & A–B–D–F & (9, 13) & 到达终点，停 & —\\
+\bottomrule
+\end{tabular}}

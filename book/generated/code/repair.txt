@@ -1,0 +1,24 @@
+def insertion_costs(D, tour, v):
+    n = len(tour)
+    gaps = [(i + 1, tour[i], tour[(i + 1) % n]) for i in range(n)]
+    return sorted((D[a][v] + D[v][b] - D[a][b], pos) for pos, a, b in gaps)
+
+def greedy_insert(D, tour, out):
+    """每次挑全局最便宜的插入。"""
+    while out:
+        cost, pos, v = min((*insertion_costs(D, tour, v)[0], v) for v in sorted(out))
+        tour = tour[:pos] + (v,) + tour[pos:]
+        out = out - {v}
+    return tour
+
+def regret_insert(D, tour, out):
+    """先插“错过最佳位置损失最大”的点：遗憾值 = 次好 - 最好。"""
+    while out:
+        rank = []
+        for v in sorted(out):
+            c = insertion_costs(D, tour, v)
+            rank.append((c[0][0] - c[1][0], c[0][0], c[0][1], v))
+        _, _, pos, v = min(rank)
+        tour = tour[:pos] + (v,) + tour[pos:]
+        out = out - {v}
+    return tour

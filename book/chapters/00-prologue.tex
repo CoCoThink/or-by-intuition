@@ -1,0 +1,79 @@
+\markboth{序章}{序章}
+\section*{序章：每条业务都走最短路，网为什么堵了？}
+\addcontentsline{toc}{section}{序章：每条业务都走最短路，网为什么堵了？}
+\makeatletter\def\@currentlabel{0}\makeatother\label{ch:prologue}
+
+六座城市由八条光缆相连，图~\ref{fig:six-net} 标出了每条光缆的长度，单位是百公里。
+运营商今天收到六条业务，每条业务要在两座城市之间开通一条光路。
+
+\begin{bookfigure}{fig:six-net}{六城网：边上的数字是光缆长度（百公里）}{六个城市 A 到 F，八条边及其长度}
+\begin{tikzpicture}[x=13mm,y=10mm]
+\netcoords\netfibers\netlengths\netnodes
+\end{tikzpicture}
+\end{bookfigure}
+
+\begin{booktable}
+\input{generated/tab-demands}
+\end{booktable}
+
+每根光纤里能同时传两种颜色的光，叫作两个\textbf{波长}，记为 $\lambda_1,\lambda_2$。
+规则有两条：同一根光纤上，一个波长只能给一条业务用；一条业务从头到尾用同一个波长。
+
+\subsection*{最自然的办法行不通}
+
+先让每条业务走自己的最短路。数一数各条光纤上的业务：
+%@ f"A–B 上有 {rwa.loads({d: sp(s,t) for d,(s,t) in DEMANDS.items()})['A','B']} 条"
+A–B 上有 4 条，B–E 上有 3 条，而每根光纤只容得下 2 条。
+按到达次序逐条安排，d3 和 d4 会被拒绝，这就是下表的方案甲。
+
+那就放宽一点：最短路放不下时，换第二短的路。方案乙把六条业务全放下了，
+代价却不小。d4 只想从 A 到 B，直达只有 3，结果绕道 A–C–E–B，走了 17。
+
+\begin{booktable}
+\input{generated/tab-three-plans}
+\end{booktable}
+
+%@ f"总长度 {plan_len('b')}"
+%@ f"方案丙只要 {plan_len('c')}"
+方案乙的总长度 73。方案丙只要 53，也放下了全部业务。
+两者的区别在于谁让路：方案丙让 d2 绕道 A–C–D，只多走 4，把 A–B 留给了几乎无路可绕的 d4。
+
+\begin{idea}
+单条业务的最优，拼起来往往不是整体的最优。
+资源紧张时，该让路的是“绕一下也不贵”的业务。难点是事先不知道谁绕路便宜，也不知道哪根光纤会紧张。
+\end{idea}
+
+\subsection*{三个问题，贯穿全书}
+
+\noindent\textbf{怎样快速找到一条好路？}
+给定起点和终点，最短路怎么算得快；路上还有长度上限、必经城市、备用路径这些要求时，又怎么算。这是第二、第三部分。
+
+\noindent\textbf{怎样把许多决定协调起来？}
+只考虑每条业务的前两条短路，再配上两个波长，六条业务已有 $4^6=4096$ 种组合；一百条业务时，枚举毫无希望。
+第四部分的启发式算法在这样的空间里寻找好解。
+
+\noindent\textbf{怎样知道一个解好不好？}
+有人给出方案丙，说 53 已经最好。凭什么相信？逐个检查所有方案太慢，有一种更省力的办法。
+
+给拥挤的光纤标上价：A–B 收 4，C–E 收 2，其余免费。业务每经过一次就付一次钱。
+现在让六条业务各自选“长度加过路费”最小的路，算出来分别是
+%@ "$" + ",".join(str(int(priced_len(d, {('A','B'):4,('C','E'):2}))) for d in DEMANDS) + "$"
+$16,13,13,7,9,7$，合计 $65$。
+每根光纤最多容 2 条业务，所以任何可行方案付出的过路费不超过 $2\times(4+2)=12$。
+于是任何可行方案的总长度至少是
+%@ f"65-12={sum(int(priced_len(d, {('A','B'):4,('C','E'):2})) for d in DEMANDS)-12}"
+\[
+65-12=53.
+\]
+方案丙正好是 53，所以它最优。
+
+这段论证只有几行，却排除了所有其他方案。价格 4 和 2 从哪里来，要到\chapref{linear-programming-duality}和\chapref{projected-dual-ascent}才讲清楚；
+它代表了本书反复使用的一种思路：\textbf{找解的同时找一个界，两者碰头，就证明了最优；碰不上头，差距就是还能改进的上限。}
+
+\subsection*{全书怎么走}
+
+第一部分学会把问题写下来，并学会“界”这件工具。第二部分打磨最短路，它是后面所有算法的内核。
+第三部分给最短路加上各种约束，得到一组精确算法。第四部分讲启发式。
+第五部分回到这六条业务，再放大到 14 个节点、一百条业务的网络，比较两条实用的技术路线。
+
+\chapterchecks{prologue}

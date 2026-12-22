@@ -1,0 +1,20 @@
+def free_table(adj, W):
+    """每条边一个整数，第 i 位为 1 表示波长 i 空闲。"""
+    return {edge(u, v): (1 << W) - 1 for u in adj for v in adj[u]}
+
+def first_fit(free, path, width=1):
+    """沿途按位与，得到处处空闲的波长；width>1 时要求连续 width 个槽。"""
+    m = -1
+    for e in edges_of(path):
+        m &= free[e]
+    for _ in range(width - 1):               # 连续性：与右移一位的自己再相与
+        m &= m >> 1
+    return (m & -m).bit_length() - 1 if m else None
+
+def occupy(free, path, slot, width=1):
+    for e in edges_of(path):
+        free[e] &= ~(((1 << width) - 1) << slot)
+
+def release(free, path, slot, width=1):
+    for e in edges_of(path):
+        free[e] |= ((1 << width) - 1) << slot

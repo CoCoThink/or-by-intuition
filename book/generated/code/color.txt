@@ -1,0 +1,12 @@
+def conflict_graph(paths):
+    """两条路共用任何一条光纤就连一条边。paths: {业务: 路径}"""
+    sets = {d: set(edges_of(p)) for d, p in paths.items()}
+    return {a: {b for b in sets if b != a and sets[a] & sets[b]} for a in sets}
+
+def greedy_color(graph, order=None):
+    """按度数从大到小着色，每次用最小可用颜色。"""
+    color = {}
+    for v in order or sorted(graph, key=lambda v: (-len(graph[v]), v)):
+        taken = {color[u] for u in graph[v] if u in color}
+        color[v] = next(c for c in range(len(graph)) if c not in taken)
+    return color

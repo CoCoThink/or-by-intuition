@@ -1,0 +1,13 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\setlength{\tabcolsep}{6pt}\begin{tabular}{@{}lrrr@{}}
+\toprule
+步骤 & 拒绝条数 & 已放业务总长 & 目标值\\\midrule
+$K=1$，首次命中 & 18 & 1,740 & 3,540\\
+$K=5$，首次命中 & 8 & 2,283 & 3,083\\
+再用分层图搜索补漏 & 3 & 2,583 & 2,883\\
+改为搜索处理次序 500 轮 & 3 & 2,419 & 2,719\\
+改为 ALNS 4000 轮 & 0 & 2,469 & 2,469\\
+\midrule
+列生成下界 & — & — & 2448\\
+\bottomrule
+\end{tabular}}

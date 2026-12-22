@@ -1,0 +1,19 @@
+def components(adj, free, W, regen=()):
+    """并查集：把每层空闲光纤的两端、再生城市的各层并到一起。返回查询函数。"""
+    root = {(v, w): (v, w) for v in adj for w in range(W)}
+
+    def find(x):
+        while root[x] != x:
+            root[x] = root[root[x]]               # 顺手把路径减半
+            x = root[x]
+        return x
+
+    for (u, v), mask in free.items():
+        for w in range(W):
+            if mask >> w & 1:
+                root[find((u, w))] = find((v, w))
+    for v in regen:
+        for w in range(1, W):
+            root[find((v, w))] = find((v, 0))
+    groups = lambda v: {find((v, w)) for w in range(W)}
+    return lambda s, t: bool(groups(s) & groups(t))

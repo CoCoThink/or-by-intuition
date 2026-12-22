@@ -1,0 +1,13 @@
+def split_nodes(adj, s, t):
+    """中间节点 v 拆成 (v,'in')->(v,'out')，零长度；起终点不拆。"""
+    out = lambda v: v if v in (s, t) else (v, 'out')
+    inn = lambda v: v if v in (s, t) else (v, 'in')
+    new = {s: {}, t: {}}
+    for v in adj:
+        if v not in (s, t):
+            new[(v, 'in')] = {(v, 'out'): 0}
+            new[(v, 'out')] = {}
+    for u, nbrs in adj.items():
+        for v, w in nbrs.items():
+            new[out(u)][inn(v)] = w
+    return new

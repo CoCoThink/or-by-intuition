@@ -1,0 +1,19 @@
+def column_generation(adj, demands, W, penalty=100, tol=1e-7):
+    """min 总长 + penalty × 拒绝量。返回 (界, 对偶价格, 列, 每轮记录)。"""
+    links = sorted({edge(u, v) for u in adj for v in adj[u]})
+    cols = []                                # 从“全部拒绝”起步，一条路也没有
+    rows = []
+    while True:
+        value, x, pi, mu = solve_master(adj, demands, W, penalty, links, cols)
+        g = {u: {v: adj[u][v] + mu[edge(u, v)] for v in adj[u]} for u in adj}
+        fresh, trees = [], {}
+        for d, (s, t) in demands.items():
+            if s not in trees:               # 同一起点的业务共用一次 Dijkstra
+                trees[s] = dijkstra(g, s)[:2]
+            dist, prev = trees[s]
+            if dist[t] < pi[d] - tol:        # 降低成本为负：这条路值得加入
+                fresh.append((d, path_to(prev, s, t)))
+        rows.append((len(cols), value, len(fresh)))
+        if not fresh:
+            return value, mu, dict(zip(cols, x)), rows
+        cols += fresh

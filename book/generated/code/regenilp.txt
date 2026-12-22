@@ -1,0 +1,20 @@
+def share_ilp(adj, choices, M=100, relax=False):
+    """每条业务选一个主备方案，最小化 M × 再生器台数 + 总长。返回 (目标值, 所选方案)。"""
+    cols = [(d, o) for d, os in enumerate(choices) for o in os]
+    cities, fibers = list(adj), sorted({e for _, o in cols for e in edges_of(o[0])})
+    n = len(cols)
+    cost = [length(adj, o[0]) + length(adj, o[1]) for _, o in cols] + [M] * len(cities)
+    pick = lil_matrix((len(choices), n + len(cities)))         # 每条业务恰选一个
+    room = lil_matrix((len(cities) * len(fibers), n + len(cities)))
+    for j, (d, (p, q, a, b)) in enumerate(cols):
+        pick[d, j] = 1
+        for i, v in enumerate(cities):
+            for k, f in enumerate(fibers):                     # 城市 v 在故障 f 下的用量
+                room[i * len(fibers) + k, j] = (v in a) + (v in b and f in edges_of(p))
+    for i in range(len(cities)):
+        room[i * len(fibers):(i + 1) * len(fibers), n + i] = -1       # 不超过安装台数
+    r = milp(cost, integrality=np.full(n + len(cities), 0 if relax else 1),
+             bounds=Bounds(0, [1] * n + [inf] * len(cities)),
+             constraints=[LinearConstraint(pick.tocsr(), 1, 1),
+                          LinearConstraint(room.tocsr(), -inf, 0)])
+    return r.fun, [cols[j][1] for j in range(n) if r.x[j] > .5]

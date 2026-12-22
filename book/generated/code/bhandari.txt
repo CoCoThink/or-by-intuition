@@ -1,0 +1,33 @@
+def bhandari(adj, s, t):
+    _, p1 = shortest(adj, s, t)
+    residual = {u: dict(nbrs) for u, nbrs in adj.items()}
+    for u, v in arcs(p1):
+        del residual[u][v]                   # 正向不能再走
+        residual[v][u] = -adj[u][v]          # 反向走等于退掉这条边
+    dist, prev = bellman_ford(residual, s)   # 有负边，Dijkstra 不适用
+    if t not in dist:
+        return inf, None, None
+    p2 = path_to(prev, s, t)
+    return (length(adj, p1) + dist[t], *decompose(cancel(p1, p2), s, t))
+
+def cancel(p1, p2):
+    """两条弧列合并，方向相反的成对抵消。"""
+    pool = set(arcs(p1))
+    for u, v in arcs(p2):
+        if (v, u) in pool:
+            pool.remove((v, u))
+        else:
+            pool.add((u, v))
+    return pool
+
+def decompose(pool, s, t):
+    nxt = {}
+    for u, v in sorted(pool):
+        nxt.setdefault(u, []).append(v)
+    paths = []
+    for _ in range(2):
+        path = [s]
+        while path[-1] != t:
+            path.append(nxt[path[-1]].pop(0))
+        paths.append(tuple(path))
+    return paths

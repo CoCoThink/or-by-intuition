@@ -1,0 +1,21 @@
+def tabu_search(D, tour, rounds, tenure):
+    """相邻交换 + 禁忌表：刚对调过的一对点，tenure 轮内不许再对调。"""
+    now = best = tour_length(D, tour)
+    keep, until, history = tour, {}, []
+    for k in range(1, rounds + 1):
+        options = []
+        for (_, i), t in swap_moves(tour):
+            pair = frozenset((tour[i], tour[i + 1]))
+            value = tour_length(D, t)
+            banned = until.get(pair, 0) >= k
+            options.append((value, tuple(sorted(pair)), t, banned))
+        allowed = [o for o in options if not o[3] or o[0] < best]   # 特赦
+        if not allowed:
+            break
+        value, pair, nxt, _ = min(allowed)
+        history.append((k, now, options, pair, value))
+        tour, now = nxt, value               # 哪怕变差也走
+        until[frozenset(pair)] = k + tenure
+        if now < best:
+            best, keep = now, tour
+    return best, keep, history

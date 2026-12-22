@@ -1,0 +1,17 @@
+def order_search(adj, demands, routes, W, order, rounds, rng):
+    """在“处理次序”上做邻域搜索：把一条业务提到前面，再整体重排一次。"""
+    order = list(order)
+    plan, _ = ksp_first_fit(adj, routes, W, order)
+    now = summary(adj, demands, plan)
+    for _ in range(rounds):
+        blocked = [i for i, d in enumerate(order) if d not in plan]
+        aim = blocked and rng.random() < 0.7  # 多数时候挑被拒的业务
+        i = rng.choice(blocked) if aim else rng.randrange(len(order))
+        j = rng.randrange(i + 1)
+        trial = order[:i] + order[i + 1:]
+        trial.insert(j, order[i])
+        p2, _ = ksp_first_fit(adj, routes, W, trial)
+        new = summary(adj, demands, p2)
+        if new <= now:                       # 平移也接受，便于走出平台
+            order, plan, now = trial, p2, new
+    return now, plan, order

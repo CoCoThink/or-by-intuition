@@ -1,0 +1,8 @@
+def pareto(points):
+    """两目标都越小越好。先按第一目标排序，再看第二目标是否刷新最小值。"""
+    front, best = [], inf
+    for p in sorted(points):
+        if p[1] < best:
+            front.append(p)
+            best = p[1]
+    return front

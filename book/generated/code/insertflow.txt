@@ -1,0 +1,32 @@
+def insert(D, C, ends, spare, route, d, flow, toll=1, new=100):
+    """在“已有光路 + 可以新开的光路”上跑 Dijkstra，把业务 d 放进去。"""
+    s, t, size = flow
+    ride = 1 + toll * new * size / C               # 搭车费：占几成容量，分摊几成造价
+    heap, done = [(0, 0, s, ())], set()
+    links = {u: [] for u in D}
+    for k, (u, v) in ends.items():
+        if spare[k] >= size:                       # 装得下才能搭
+            links[u].append((v, k))
+            links[v].append((u, k))
+    tick = 0
+    while heap:
+        cost, _, u, path = heappop(heap)
+        if u == t:
+            break
+        if u in done:
+            continue
+        done.add(u)
+        steps = [(v, ride, k) for v, k in links[u]]
+        steps += [(v, new + D[u][v], None) for v in D if v != u]      # 新开一条
+        for v, c, k in steps:
+            if v not in done:
+                tick += 1
+                heappush(heap, (cost + c, tick, v, path + ((u, v, k),)))
+    used = []
+    for u, v, k in path:
+        if k is None:
+            k = max(ends, default=0) + 1
+            ends[k], spare[k] = (u, v), C
+        spare[k] -= size
+        used.append(k)
+    route[d] = tuple(used)

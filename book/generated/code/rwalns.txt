@@ -1,0 +1,36 @@
+def rwa_alns(adj, demands, routes, W, plan, rounds, rng, q=(3, 10), T=(8.0, 0.1), M=100):
+    """拆掉几条业务再重放。得分 = M × 被拒数 + 总长。"""
+    free = free_table(adj, W)
+    for p, s in plan.values():
+        occupy(free, p, s)
+    value = lambda pl: (M * (len(demands) - len(pl))
+                        + sum(length(adj, p) for p, _ in pl.values()))
+    plan, now = dict(plan), value(plan)
+    best, keep = now, dict(plan)
+    for k in range(rounds):
+        old_plan, old_free = dict(plan), dict(free)
+        waiting = [d for d in demands if d not in plan]
+        if waiting and rng.random() < 0.8:   # 围着一条被拒业务的首选路拆
+            hot = set(edges_of(rng.choice(routes[rng.choice(waiting)])[1]))
+        else:
+            hot = set(edges_of(rng.choice(list(plan.values()))[0]))
+        near = [d for d, (p, _) in plan.items() if hot & set(edges_of(p))]
+        for d in rng.sample(near, min(len(near), rng.randint(*q))):
+            release(free, *plan.pop(d))
+            waiting.append(d)
+        rng.shuffle(waiting)
+        for d in waiting:                    # 每条业务选“长度最省”的可放候选
+            for _, path in routes[d]:
+                slot = first_fit(free, path)
+                if slot is not None:
+                    occupy(free, path, slot)
+                    plan[d] = (path, slot)
+                    break
+        new, temp = value(plan), T[0] * (T[1] / T[0]) ** (k / rounds)
+        if new <= now or rng.random() < exp((now - new) / temp):
+            now = new
+            if now < best:
+                best, keep = now, dict(plan)
+        else:
+            plan, free = old_plan, old_free
+    return summary(adj, demands, keep), keep

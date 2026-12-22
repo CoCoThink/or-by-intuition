@@ -1,0 +1,11 @@
+def stops(adj, path, reach):
+    """再生次数最少的全部停靠方案；每段长度不超过 reach。无解时返回空表。"""
+    for k in range(len(path) - 1):
+        good = []
+        for cut in combinations(range(1, len(path) - 1), k):
+            ends = (0, *cut, len(path) - 1)
+            if all(length(adj, path[i:j + 1]) <= reach for i, j in zip(ends, ends[1:])):
+                good.append(tuple(path[i] for i in cut))
+        if good:
+            return good
+    return []

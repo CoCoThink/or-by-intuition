@@ -1,0 +1,140 @@
+\chapterrule
+\section{多目标优化：又要省钱又要短，“最好”是什么意思？}
+\label{ch:multi-objective}
+
+从 A 到 F，采购部门要费用低，运维部门要距离短。
+A–C–D–F 最便宜，费用 6，长 17；A–B–E–F 最短，长 12，费用 10。
+两个部门各有一个“最好”，谁也说服不了谁。
+算法能做的是先把\textbf{肯定不该选的}全部排除，再把剩下的取舍摆到桌面上。
+
+\subsection{哪些方案可以直接淘汰？}
+
+A 到 F 共有 8 条路，按（费用，长度）画出来：
+
+\begin{bookfigure}{fig:pareto}{八条路的费用与长度。实心点互不支配，构成帕累托前沿；空心点都被某个实心点支配}{八条路在费用长度平面上的散点图，四个点构成前沿}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=130mm,height=72mm,xmin=4,xmax=20,ymin=10.5,ymax=30,xlabel={费用（万元／月）},ylabel={长度（百公里）}]
+\addplot[only marks,mark=o,mark size=2.6pt,muted,thick] coordinates {(13,25)(14,27)(18,24)(19,28)};
+\addplot[muted,densely dashed] coordinates {(6,17)(7,14)(10,12)};
+\addplot[only marks,mark=*,mark size=2.8pt,datacolor] coordinates {(6,17)(7,14)(9,13)(10,12)};
+\node[font=\footnotesize,anchor=west] at (axis cs:6.2,17.4) {A–C–D–F};
+\node[font=\footnotesize,anchor=east] at (axis cs:6.9,13.4) {A–C–E–F};
+\node[font=\footnotesize,anchor=south west] at (axis cs:9.1,13.1) {A–B–D–F};
+\node[font=\footnotesize,anchor=west] at (axis cs:10.3,11.8) {A–B–E–F};
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+\chapref{multi-label}的支配关系在这里照样适用：两项都不比别人好、至少一项更差的，没有任何理由选它。
+剩下四条路互不支配，合称\term{front}{帕累托前沿}：想再省钱，就得多走；想再短，就得多花。
+%@ ",".join(f"({a},{b})" for a,b in pareto([(length(C,q),length(L,q)) for q in simple_paths(L,'A','F')]))
+\[
+(6,17),(7,14),(9,13),(10,12).
+\]
+
+\codefile{front}{两个目标时，排序后扫一遍即可得到前沿}
+
+\textbf{求出前沿是算法的工作，在前沿上选哪一点是决策者的工作。}两件事最好分开做。
+
+\subsection{加权求和：最方便，但会漏掉方案}
+
+最常见的做法是把目标合成一个：费用 $+\lambda\times$ 长度，$\lambda$ 表示愿意为少走一百公里付多少钱。
+每个 $\lambda$ 对应一次最短路：
+\begin{booktable}
+\input{generated/tab-weights}
+\end{booktable}
+$\lambda$ 从 0 扫到无穷，只出现三条路，A–B–D–F $(9,13)$ 始终没有出现。
+
+看图~\ref{fig:pareto} 就明白原因：加权求和相当于拿一把直尺从左下方推过去，最先碰到的点就是答案。
+$(9,13)$ 藏在 $(7,14)$ 与 $(10,12)$ 连线的上方，直尺永远先碰到别人。
+这种点叫\term{unsupported}{非支撑点}。\chapref{lagrangian-relaxation}里那 0.5 的对偶间隙，就是它造成的。
+\rerun{weights}
+
+加权求和还有一个常见误会：权重不等于重要程度。把长度的单位从百公里换成公里，同样的权重就会得到完全不同的结果。
+\textbf{先把各目标换算成同一种单位，或者除以各自的变化范围，再谈权重。}
+
+\subsection{\texorpdfstring{$\varepsilon$}{ε}-约束：留一个目标，其余改成上限}
+
+只优化费用，要求长度不超过 $\varepsilon$。这就是资源约束最短路。
+从不设上限开始，每得到一个解，就把上限收紧到比它小 1：
+\begin{booktable}
+\begin{tabular}{@{}cccl@{}}
+\toprule
+长度上限 & 最便宜的路 &（费用，长度）& 下一个上限\\\midrule
+无 & A–C–D–F & $(6,17)$ & 16\\
+16 & A–C–E–F & $(7,14)$ & 13\\
+13 & A–B–D–F & $(9,13)$ & 12\\
+12 & A–B–E–F & $(10,12)$ & 11\\
+11 & 无解 & — & 停止\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+%@ "$(9,13)$" if [(c,l) for c,l,_ in epsilon_front(C,L,'A','F')]==[(6,17),(7,14),(9,13),(10,12)] else "错"
+四个点一个不漏，包括非支撑点。前沿有 $N$ 个点时，要解 $N+1$ 个带约束的问题。
+
+\codefile{epsilon}{反复收紧上限，逐个得到前沿}
+
+长度不是整数时，“收紧 1”要改成收紧一个很小的量。
+若某次的最优解有并列，还要在费用相同的解中取最短的，否则会得到被支配的点；这里的多标签算法按（费用，长度）排序，已经处理了这一点。
+
+\subsection{字典序：目标有明确的先后}
+
+有些目标之间没有商量余地。“先尽量少拒绝业务，再缩短总长”，多放下一条业务，多走多少都值得。
+这叫\term{lexicographic}{字典序优化}：先优化第一个目标，把它固定在最优值，再优化第二个。
+
+也可以合成一个目标：$M\times$ 拒绝数 $+$ 总长，只要 $M$ 大到任何总长的变化都抵不过一条业务。
+序章的六条业务取 $M=100$ 时，方案丙得分 53，拒绝一条的方案至少 100。
+$M$ 太大也有坏处：数值跨度过大会让求解器的误差盖住第二个目标，所以取够用的最小值，或者干脆分两步求解。
+
+\subsection{方案太多时，分层再看疏密}
+
+问题复杂时，求不出精确的前沿，就用启发式维护一群解，让整群解逐渐逼近前沿。
+这时要回答：两个解谁更值得留下？
+
+\noindent\textbf{先看层次。}互不支配的为第 1 层；去掉它们后，剩下的里互不支配的为第 2 层，依此类推。这叫\term{nds}{非支配排序}：
+\begin{booktable}
+\input{generated/tab-pareto}
+\end{booktable}
+\rerun{pareto}
+
+\noindent\textbf{同层再看疏密。}前沿上挤在一起的解彼此差别不大，留一个就够；周围空旷的解更有价值。
+拥挤距离把一个解左右邻居的跨度除以该目标的总跨度，再相加。对第 1 层的 $(7,14)$：
+\[
+\frac{9-6}{10-6}+\frac{17-13}{17-12}=0.75+0.80=1.55,
+\]
+%@ [f"{crowding([(6,17),(7,14),(9,13),(10,12)])[7,14]:.2f}", f"{crowding([(6,17),(7,14),(9,13),(10,12)])[9,13]:.2f}"]
+对 $(9,13)$ 则是 $0.75+0.40=1.15$。两端的解总是保留，记为无穷大。
+若只能留三个，就去掉 $(9,13)$。
+
+\codefile{nds}{非支配排序与拥挤距离}
+
+\term{nsga}{NSGA-II} 是用得最广的多目标进化算法，它的选择规则就是这两条：层次低的优先，同层中拥挤距离大的优先。
+外面再套上交叉、变异，或者第四部分的破坏—修复，就能产生新解。
+
+\subsection{怎样比较两组方案？}
+
+单目标时比大小就行，多目标要比两条前沿。常用\term{hypervolume}{超体积}：
+选一个比所有解都差的参考点，计算前沿支配的面积，越大越好。
+取参考点 $(12,20)$，上面四个点支配的面积从左到右分段相加：
+\[
+(7-6)(20-17)+(9-7)(20-14)+(10-9)(20-13)+(12-10)(20-12)=3+12+7+16=38.
+\]
+%@ "=38" if (lambda f: sum((b[0]-a[0])*(20-a[1]) for a,b in zip(f,f[1:]+[(12,0)])))([(6,17),(7,14),(9,13),(10,12)])==38 else "错"
+漏掉 $(9,13)$ 时，面积少 1。参考点会影响结果，比较时必须相同，并在报告中写明。
+
+\subsection{选哪种做法？}
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{26mm}Xp{48mm}@{}}
+\toprule
+做法 & 什么时候用 & 要小心什么\\\midrule
+加权求和 & 有公认的换算价格；要快 & 漏掉非支撑点；单位影响结果\\
+$\varepsilon$-约束 & 一个目标为主，其余有可接受的范围 & 每个点解一次较难的问题\\
+字典序 & 目标有明确的先后 & 后面的目标几乎没有发言权\\
+多标签／进化算法 & 要整条前沿，让人来选 & 目标一多，几乎所有解都互不支配\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+目标超过三四个时，前沿会大到没人看得完。先问清哪些其实是约束（“不超过预算即可”），通常能把目标减到两个。
+
+\chapterchecks{multi-objective}

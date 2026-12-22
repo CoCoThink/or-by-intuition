@@ -1,0 +1,87 @@
+\chapterrule
+\section{禁忌搜索：允许变差，但不许马上走回来}
+\label{ch:tabu-search}
+
+上一章停在了 A–B–E–F–D–C，长 29，四种相邻交换都变长。
+既然不动就没有出路，那就选变差最少的一步走出去。麻烦随之而来：
+从 29 走到 34，下一轮在 34 的邻居里挑最好的，正好又是刚才的 29。搜索会在两个解之间来回跳，永远走不远。
+
+\textbf{给刚做过的改动上一把锁，过几轮再打开。}这就是\term{tabu}{禁忌搜索}的核心，由 Glover 提出。
+
+\subsection{带着禁忌表走三轮}
+
+规则只有两条：每轮走邻域里最好的一步，哪怕变差；刚对调过的一对城市，2 轮内不许再对调。
+\begin{booktable}
+\input{generated/tab-tabu}
+\end{booktable}
+第 1 轮，四种改法都变长，选最不坏的 DF，来到 34。
+第 2 轮，最好的选择本来是把 DF 换回去，回到 29，但它被锁住；次好的 DE 得到 33。
+第 3 轮，DE 被锁住；EF 得到 27，比历史最好的 29 还短。这就是最优解。
+
+先从 29 爬到 34，再经过 33，才落到 27。\textbf{中间的坡必须翻过去，禁忌表保证翻坡途中不会滑回原处。}
+\rerun{tabu}
+
+\codefile{tabu}{相邻交换邻域上的禁忌搜索}
+
+\subsection{锁什么？}
+
+记住完整的解最稳妥，但比较和存储都很贵，而且挡不住“差一点点”的重复。通常只锁\textbf{改动的特征}：
+\begin{itemize}
+\item 对调过的一对城市，如上面的例子；
+\item 刚删掉的边，不许马上加回来。2-opt 常这样做；
+\item 某条业务刚离开的那条路，不许马上换回去。
+\end{itemize}
+锁特征会误伤：有些从未去过的好解，恰好也带着被锁的特征。所以要留一扇门：
+\textbf{若被锁的一步能刷新历史最好纪录，就放行。}这叫\term{aspiration}{特赦准则}。
+刷新纪录的解一定没去过，放行不会造成循环。
+
+\subsection{锁多久？}
+
+期限太短，兜一个稍大的圈就会回来；期限太长，可走的路越来越少，好的方向也被堵住。
+对 60 个随机点，从 2-opt 的结果 632 出发，每轮锁住刚删掉的两条边，各跑 400 轮：
+\begin{booktable}
+\input{generated/tab-tenure}
+\end{booktable}
+期限为 0 时，搜索在 632 附近来回跳，毫无进展。
+%@ f"期限 15 最好，得到 {EXP['tour_60']['tabu']['15']}"
+期限 15 最好，得到 574，再长又变差。
+常见的起点是 $\sqrt n$ 到 $n/3$ 之间，60 座城市大约是 8 到 20。更稳妥的做法是让期限在一个区间内随机取，或根据重复出现的程度自动伸缩。
+\rerun{tenure}
+
+\begin{bookfigure}{fig:tabu-curve}{期限为 15 时前 200 轮的路线长度。曲线反复上坡下坡，每次下坡都可能刷新纪录}{禁忌搜索的当前长度随轮次起伏}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=145mm,height=56mm,xmin=0,xmax=200,ymin=555,ymax=660,xlabel={轮次},ylabel={路线长度}]
+\addplot[flowcolor,thin] table[x=k,y=length]{generated/plot-tabu.dat};
+\addplot[datacolor,dashed,domain=0:200]{564} node[pos=.02,above right,font=\footnotesize]{下界 564};
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{每轮要看多少邻居？}
+
+禁忌搜索每轮都扫描整个邻域，60 座城市的 2-opt 邻域有约 1700 个邻居，靠增量计算还算便宜。
+邻域更大时，有三种省法：
+\begin{itemize}
+\item \textbf{候选名单。}每座城市只考虑离它最近的十来座，绝大多数远距离的重连不可能有好处。
+\item \textbf{随机抽样。}每轮只看一部分邻居，顺便带来一点随机性。
+\item \textbf{维护变化量。}走一步后，多数邻居的 $\Delta$ 没有变，只更新受影响的部分。
+\end{itemize}
+
+\subsection{更长远的记忆}
+
+禁忌表是短期记忆。跑得久了，还可以利用更长的历史：
+\begin{itemize}
+\item \textbf{集中。}统计好解里经常出现的边，把它们固定住，在剩下的部分细搜；或从历史最好解重新出发。
+\item \textbf{分散。}统计哪些改动几乎没做过，长时间没有进步时，对常用的改动加罚，把搜索推向没去过的地方。
+\end{itemize}
+另一种常用技巧是\textbf{允许暂时不可行}。违反容量就加罚金，连续几轮不可行就提高罚金，连续几轮可行就降低。
+搜索在可行边界两侧来回穿越，常能找到被不可行区域隔开的好解。
+这个自动调节的罚金，与上一部分的影子价格是同一种想法。
+
+\subsection{什么时候用它？}
+
+禁忌搜索适合这样的问题：邻域小而好算，局部最优很多，解的结构可以用几个特征描述。
+它几乎不依赖随机数，结果容易复现，调试方便。
+邻域很难设计，或约束很紧、小改几乎都不可行时，下一章的“拆一片再重建”更合适。
+
+\chapterchecks{tabu-search}

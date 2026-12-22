@@ -1,0 +1,16 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}lccll@{}}
+\toprule
+业务 & 流量 & 直达 & 贪心 & 拆掉 f6、f3 再放回\\\midrule
+f1 & 2 & D–E & D–E & D–E\\
+f2 & 2 & E–F & E–F & E–F\\
+f3 & 1 & A–D & A–B–D & A–E–D\\
+f4 & 3 & B–D & B–D & B–D\\
+f5 & 2 & A–E & A–E & A–E\\
+f6 & 1 & C–F & C–F & C–B–D–E–F\\
+f7 & 3 & B–C & B–C & B–C\\
+f8 & 3 & A–B & A–B & A–B\\
+\midrule
+端口数 &  & 16 & 14 & 12\\
+\bottomrule
+\end{tabular}}

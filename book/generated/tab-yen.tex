@@ -1,0 +1,17 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\setlength{\tabcolsep}{6pt}\begin{tabular}{@{}cclccl@{}}
+\toprule
+求第几条 & 岔开处 & 禁用的下一跳 & 得到的路 & 长度 & 去向\\\midrule
+2 & A & B & A–C–E–F & 14 & 进入候选堆\\
+2 & A–B & E & A–B–D–F & 13 & 进入候选堆\\
+2 & A–B–E & F & A–B–E–C–D–F & 25 & 进入候选堆\\
+\midrule
+3 & A & B & A–C–E–F & 14 & 重复，丢弃\\
+3 & A–B & D、E & — & — & 走不通\\
+3 & A–B–D & F & A–B–D–C–E–F & 24 & 进入候选堆\\
+\midrule
+4 & A & B、C & — & — & 走不通\\
+4 & A–C & E & A–C–D–F & 17 & 进入候选堆\\
+4 & A–C–E & F & A–C–E–B–D–F & 27 & 进入候选堆\\
+\bottomrule
+\end{tabular}}

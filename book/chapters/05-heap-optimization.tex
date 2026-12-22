@@ -1,0 +1,120 @@
+\chapterrule
+\section{堆优化：只维持“最小的在上面”}
+\label{ch:heap-optimization}
+
+Dijkstra 每轮都要问：没定下的城市里，谁的标签最小？
+把标签全部排好序当然能答，可是标签每轮都在变，反复排序太浪费。
+我们只关心最小的那个，其余的不必有序。\term{heap}{堆}就是为此设计的：它只维持一点点次序，刚好够用。
+
+\subsection{二叉堆：父亲不大于孩子}
+
+把元素排成一棵每层尽量填满的二叉树，只要求\textbf{每个父节点的键不大于它的孩子}。
+这样最小的一定在根上，而兄弟之间谁大谁小不管。
+
+因为树总是填满的，可以直接放进数组，不需要指针。下标从 0 起，位置 $i$ 的父亲在 $\lfloor(i-1)/2\rfloor$，孩子在 $2i+1$ 和 $2i+2$。
+
+\begin{bookfigure}{fig:binary-heap}{同一个堆的两种看法：左边是树，右边是数组；取走 3 后，末尾的 13 从根部下沉}{二叉堆的树形与数组表示}
+\begin{tikzpicture}[x=1mm,y=1mm,n/.style={circle,draw=flowcolor,minimum size=8mm,inner sep=0pt,font=\footnotesize},c/.style={draw=flowcolor,minimum width=10mm,minimum height=8mm,font=\footnotesize}]
+\node[n,draw=datacolor,line width=1.3pt] (a) at (0,0) {3};
+\node[n] (b) at (-15,-13) {6}; \node[n] (d) at (15,-13) {9};
+\node[n] (e) at (-23,-26) {12}; \node[n] (f) at (-7,-26) {9}; \node[n] (g) at (7,-26) {13};
+\draw (a)--(b) (a)--(d) (b)--(e) (b)--(f) (d)--(g);
+\foreach \v [count=\i from 0] in {3,6,9,12,9,13}{
+ \node[c] at (42+\i*10,-10) {\v}; \node[font=\footnotesize,text=muted] at (42+\i*10,-17) {\i};}
+\node[font=\footnotesize,text=muted,anchor=west] at (37,-23) {下标 $i$ 的孩子：$2i+1$、$2i+2$};
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{三个动作，都只走一条从上到下的线}
+
+\noindent\textbf{入队。}新元素放在数组末尾，与父亲比较；比父亲小就交换，直到不能再上升。
+
+\noindent\textbf{出队。}根就是答案。把末尾元素搬到根上，与较小的孩子比较；比孩子大就交换，直到不能再下沉。
+
+\noindent\textbf{减键。}某个元素的键变小，从它现在的位置上升即可。前提是知道它在哪里，所以要另备一张位置表。
+
+\begin{example}
+对图~\ref{fig:binary-heap} 的堆做一次出队。取走 3，把末尾的 13 放到根上。
+它的孩子是 6 和 9，较小的 6 上移；13 来到下标 1，孩子是 12 和 9，9 上移；13 停在下标 4。
+数组变成 $6,9,9,12,13$。一共比较 4 次，向下走了 2 层。
+\end{example}
+
+$n$ 个元素的树只有约 $\log_2n$ 层，一百万个元素也只有 20 层。于是 Dijkstra 的总时间从 $O(n^2+m)$ 变成
+\[
+O\big((n+m)\log n\big).
+\]
+边数 $m$ 与 $n$ 同一量级时，这是质的飞跃。
+
+\subsection{不想维护位置表？让旧记录留在堆里}
+
+减键需要位置表，每次交换都要更新它。Python 的 \texttt{heapq} 和 C++ 的 \texttt{priority\_queue} 都不提供这个功能。
+常用的变通是\term{lazy-deletion}{惰性删除}：标签变小时，不改旧记录，直接再压一条新的；
+弹出时发现这个城市已经定下，就扔掉。
+
+\begin{booktable}
+\input{generated/tab-lazy-heap}
+\end{booktable}
+F 先以 13 进堆，后以 12 又进一次。第 6 轮弹出 $(12,F)$，F 定下；第 7 轮弹出旧的 $(13,F)$，跳过。
+\rerun{lazy-heap}
+
+代价是堆里最多可能有 $m$ 条记录，而不是 $n$ 条。$\log m\le2\log n$，所以理论上只差常数；
+但边非常多、标签反复变小时，这个常数会很可观，下一章会看到。
+
+\subsection{四叉堆：矮一些，胖一些}
+
+每个节点带 $d$ 个孩子，树高变成 $\log_dn$。
+上升时每层只与父亲比一次，树越矮越快；下沉时每层要在 $d$ 个孩子中找最小，每层更贵。
+\begin{booktable}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+每次操作的比较次数 & 二叉堆 & 四叉堆 & 八叉堆\\\midrule
+上升，至多 & $\log_2n$ & $\tfrac12\log_2n$ & $\tfrac13\log_2n$\\
+下沉，至多 & $2\log_2n$ & $2\log_2n$ & $\tfrac83\log_2n$\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+二叉和四叉的下沉比较次数相同，四叉堆层数却少一半，元素搬动更少，四个孩子在内存里也挨在一起。
+所以减键很多时，四叉堆在理论上更划算。实现只需把 2 换成 $d$：
+
+\codefile{dheap}{$d$ 叉堆，带位置表与操作计数}
+
+\subsection{键是小整数时，可以不用比较}
+
+光缆长度以百公里计，最长的一条是 7。Dijkstra 在任何时刻，堆里的键都落在“当前最小值”到“当前最小值 $+7$”之间。
+那么准备 8 个桶循环使用，键为 $k$ 的城市放进第 $k\bmod8$ 个桶，出队时从当前桶往后找第一个非空桶：
+
+\codefile{bucket}{Dial 桶队列，出队的键单调不减}
+
+入队、减键都是 $O(1)$，总时间 $O(m+D)$，$D$ 是最远距离。
+它要求键是整数、最大边长 $C$ 不大，而且\textbf{出队的键只增不减}。Dijkstra 满足最后一条，因为边长非负。
+$C$ 很大时桶太多，空桶扫描会成为负担。
+
+\subsection{理论上更快的两种堆}
+
+\noindent\textbf{斐波那契堆}把工作尽量往后拖：入队和减键只做常数步，出队时再统一整理。
+分摊下来，减键 $O(1)$，出队 $O(\log n)$，Dijkstra 变成 $O(m+n\log n)$，是比较型队列里最好的理论界。
+代价是每个节点要存多个指针和标记，常数很大。
+
+\noindent\textbf{配对堆}是它的简化版：减键时把子树剪下来，与根比一次；出队时把孩子两两配对，再从右到左合并。
+结构简单，实际很快，精确的分摊复杂度至今没有完全弄清。
+
+\codefile{pairing}{配对堆}
+
+\begin{booktable}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+队列 & 入队 & 减键 & 出队 & Dijkstra 总时间\\\midrule
+无序数组 & $O(1)$ & $O(1)$ & $O(n)$ & $O(n^2+m)$\\
+二叉堆 & $O(\log n)$ & $O(\log n)$ & $O(\log n)$ & $O((n+m)\log n)$\\
+$d$ 叉堆 & $O(\log_dn)$ & $O(\log_dn)$ & $O(d\log_dn)$ & $O(m\log_dn+nd\log_dn)$\\
+斐波那契堆 & $O(1)$ & $O(1)$* & $O(\log n)$* & $O(m+n\log n)$\\
+桶队列 & $O(1)$ & $O(1)$ & 分摊到扫描 & $O(m+D)$\\
+\bottomrule
+\end{tabular}\par\smallskip
+{\footnotesize * 为分摊复杂度：单次可能较慢，一长串操作平均下来不超过此值。}
+\end{booktable}
+
+\chapterchecks{heap-optimization}
+
+\par\smallskip
+按这张表，斐波那契堆应当最快。下一章用一百万个节点的图测一测。

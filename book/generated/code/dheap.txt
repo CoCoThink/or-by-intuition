@@ -1,0 +1,52 @@
+class DHeap:
+    """d 叉堆；pos 记录每个元素的下标，使 decrease 能定位。"""
+    def __init__(self, d=2):
+        self.d, self.a, self.pos = d, [], {}
+        self.compares = self.moves = 0
+
+    def _put(self, i, pair):
+        self.a[i], self.pos[pair[1]] = pair, i
+        self.moves += 1
+
+    def _up(self, i):
+        x = self.a[i]
+        while i:
+            p = (i - 1) // self.d
+            self.compares += 1
+            if self.a[p] <= x:
+                break
+            self._put(i, self.a[p])          # 父节点下移，空位上移
+            i = p
+        self._put(i, x)
+
+    def _down(self, i):
+        x, n = self.a[i], len(self.a)
+        while (first := self.d * i + 1) < n:
+            kids = range(first, min(first + self.d, n))
+            self.compares += len(kids)       # 选最小孩子，再与 x 比
+            c = min(kids, key=self.a.__getitem__)
+            if x <= self.a[c]:
+                break
+            self._put(i, self.a[c])
+            i = c
+        self._put(i, x)
+
+    def push(self, key, item):
+        self.a.append((key, item))
+        self._up(len(self.a) - 1)
+
+    def decrease(self, key, item):
+        i = self.pos[item]
+        self.a[i] = (key, item)
+        self._up(i)
+
+    def pop(self):
+        top, last = self.a[0], self.a.pop()
+        if self.a:
+            self.a[0] = last
+            self._down(0)
+        del self.pos[top[1]]
+        return top
+
+    def __len__(self):
+        return len(self.a)

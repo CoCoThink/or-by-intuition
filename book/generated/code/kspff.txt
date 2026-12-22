@@ -1,0 +1,12 @@
+def ksp_first_fit(adj, routes, W, order, width=None):
+    """按 order 逐条处理；每条业务依次试候选路，首个能放下的就用。"""
+    free, plan = free_table(adj, W), {}
+    for d in order:
+        n = width[d] if width else 1
+        for _, path in routes[d]:
+            slot = first_fit(free, path, n)
+            if slot is not None:
+                occupy(free, path, slot, n)
+                plan[d] = (path, slot)
+                break
+    return plan, free

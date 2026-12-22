@@ -1,0 +1,36 @@
+\thispagestyle{empty}
+\vspace*{3mm}
+\noindent{\sffamily\bfseries\footnotesize\color{blue}OR BY INTUITION · 从直觉到原理}\par
+\vspace{12mm}
+\noindent{\sffamily\bfseries\fontsize{34}{45}\selectfont
+从一条最短路\\[4mm]到一张光网络}\par
+\vspace{9mm}
+\noindent{\sffamily\fontsize{15}{23}\selectfont 运筹算法教程：精确算法与启发式算法}\par
+\vspace{9mm}
+\noindent{\color{muted}\rule{\linewidth}{.8pt}}\par
+\vspace{9mm}
+\begin{center}
+\begin{tikzpicture}[x=13mm,y=11mm]
+\netcoords
+\netfibers
+\draw[hot] (A)--(B)--(E)--(F);
+\draw[cool] (A)--(C)--(D);
+\netlengths
+\netnodes
+\end{tikzpicture}\par\vspace{3mm}
+{\sffamily\small\color{muted}六座城市、八条光缆、六条业务：同一张小网从第一页用到最后一页。}
+\end{center}
+\vspace{7mm}
+{\large 每条业务各走各的最短路，网就堵了。怎样给它们选路、选波长，又怎样知道自己的方案离最好还有多远？}\par
+\vspace{6mm}
+\noindent\begin{tabularx}{\linewidth}{@{}XXX@{}}
+\toprule
+打基础 & 精确与启发 & 合到一起\\\midrule
+一 · 把问题写下来 & 三 · 带约束的路由：精确算法 & 五 · 给光网络选路、选波长\\
+二 · 最短路与堆 & 四 · 没有证明时怎样找好解 & 　　KSP 与分层图两条路线\\
+\bottomrule
+\end{tabularx}\par
+\vfill
+{\small\color{muted}\setlength{\parindent}{0pt}
+书中的表格和曲线由仓库内的算法代码生成，正文里的关键数字由脚本复算核对。\par
+版式风格改编自 AI by Intuition（CoCoThink and contributors，CC BY 4.0）。来源见附录~\ref*{app:sources}。\par}

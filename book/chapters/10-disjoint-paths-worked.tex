@@ -1,0 +1,125 @@
+\chapterrule
+\section{分离最短路示例：两种算法各走一遍}
+\label{ch:disjoint-paths-worked}
+
+上一章给出了思路。本章把 A 到 F 的例子一步步算完，再处理点分离和风险组两种变化。
+手边备好图~\ref{fig:six-net}，跟着填表。
+
+\subsection{Bhandari：在有负边的网上扫描}
+
+\noindent\textbf{第一步，}求最短路 A→B→E→F，长 12。
+
+\noindent\textbf{第二步，}建残量图。A→B、B→E、E→F 删除；B→A 长 $-3$，E→B 长 $-6$，F→E 长 $-3$；其余弧不变。
+
+\noindent\textbf{第三步，}用 Bellman–Ford 求 A 到各点的距离。下表每一轮只使用上一轮的值，粗体是改动：
+\begin{booktable}
+\input{generated/tab-residual-bf}
+\end{booktable}
+第 1 轮只能到 C，因为 A→B 已被删除。第 3 轮，从 E 走反向弧到 B，$11-6=5$；同一轮 D 把 F 更新为 $13+4=17$，这正是贪心的第二条路。
+第 4 轮，从 B 到 D 得到 $5+6=11$，比 $13$ 好；第 5 轮，F 降为 $15$。
+再扫一轮没有变化，结束。沿上一站倒推得到 A→C→E→B→D→F。
+\rerun{residual-bf}
+
+\noindent\textbf{第四步，}合并两条路的弧，方向相反的成对去掉：
+\[
+\{AB,\ \cancel{BE},\ EF\}\cup\{AC,\ CE,\ \cancel{EB},\ BD,\ DF\}
+=\{AB,BD,DF\}\cup\{AC,CE,EF\}.
+\]
+从 A 出发顺着弧走两次，得到 A–B–D–F（13）和 A–C–E–F（14），合计 27。
+
+\subsection{Suurballe：先改边长，再用两次 Dijkstra}
+
+\noindent\textbf{第一步，}从 A 跑完整的 Dijkstra，得到势
+\[
+d(A)=0,\quad d(B)=3,\quad d(C)=6,\quad d(D)=9,\quad d(E)=9,\quad d(F)=12.
+\]
+注意不能在 F 出堆时提前停下：每个点的势都要用到。
+
+\noindent\textbf{第二步，}按式~\eqref{eq:suurballe} 改边长。以 C→E 为例，$5+6-9=2$；回程 E→C 是 $5+9-6=8$。
+\begin{booktable}
+\input{generated/tab-reduced}
+\end{booktable}
+所有数都不为负；去程为 0 的弧都在从 A 出发的最短路上。
+\rerun{reduced}
+
+\noindent\textbf{第三步，}删去 A→B、B→E、E→F，把 B→A、E→B、F→E 设为 0。
+
+\noindent\textbf{第四步，}再跑一次 Dijkstra：
+\[
+A\xrightarrow{0}C\xrightarrow{2}E\xrightarrow{0}B\xrightarrow{0}D\xrightarrow{1}F,\qquad\text{合计 }3.
+\]
+还原后总长 $2\times12+3=27$。路与 Bhandari 的完全相同，抵消和拼接的步骤也一样。
+
+\codefile{suurballe}{Suurballe 算法，与 Bhandari 共用抵消和拼接}
+
+\begin{booktable}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Bhandari & Suurballe\\\midrule
+第一次最短路 & Dijkstra，可提前停 & Dijkstra，要跑完\\
+第二次最短路 & Bellman–Ford，$O(nm)$ & Dijkstra，$O(m+n\log n)$\\
+要改的边长 & 只改第一条路上的 & 全部\\
+适合 & 网小，想写得简单 & 网大，或要对同一起点求很多终点\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+
+\subsection{点分离：把城市劈成两半}
+
+边分离的两条路可以经过同一座城市。看下面这张小图，数字是长度：
+
+%@ (lambda g: [f"合计 {bhandari(g,'S','T')[0]}", f"合计 {node_disjoint(g,'S','T')[0]}"])(undirected({('S','P'):1,('S','Q'):2,('P','M'):1,('Q','M'):1,('M','R'):1,('M','U'):2,('R','T'):1,('U','T'):1,('P','R'):5,('Q','U'):4}))
+\begin{bookfigure}{fig:hourglass}{边分离的最优一对都经过 M，合计 10；要求点分离时，一条必须绕开 M，合计 11}{S 到 T 的沙漏形小图，中间的 M 被两条边分离路径共用}
+\begin{tikzpicture}[x=11mm,y=9mm]
+\coordinate (S) at (0,0);\coordinate (P) at (2,1.2);\coordinate (Q) at (2,-1.2);\coordinate (M) at (4,0);
+\coordinate (R) at (6,1.2);\coordinate (U) at (6,-1.2);\coordinate (T) at (8,0);
+\draw[fiber] (P) to[bend left=22] node[weight,pos=.5]{5} (R);
+\draw[fiber] (Q) to[bend right=22] node[weight,pos=.5]{4} (U);
+\draw[hot] (S)--(P)--(M)--(R)--(T);\draw[cool] (S)--(Q)--(M)--(U)--(T);
+\foreach \a/\b/\w in {S/P/1,P/M/1,M/R/1,R/T/1,S/Q/2,Q/M/1,M/U/2,U/T/1}{\path (\a)--(\b) node[weight,midway]{\w};}
+\foreach \v in {S,P,Q,M,R,U,T}{\node[city] at (\v) {\v};}
+\end{tikzpicture}
+\end{bookfigure}
+
+M 停电时两条路一起断。要防住它，把每座中间城市 $v$ 拆成“进”和“出”两个点，中间连一条长 0、容量 1 的弧；
+所有进入 $v$ 的弧接到“进”，离开的弧从“出”接出。
+一条路经过 $v$，就用掉了那条唯一的内部弧，另一条路过不去。之后照常运行边分离算法。
+
+\codefile{split}{拆点：把点容量变成边容量}
+
+六城网上，A–B–D–F 与 A–C–E–F 本来就没有共同的中间城市，点分离的最优值也是 27。
+
+\subsection{风险组：图上不相交，地下在一起}
+
+现在得知 B–D 与 C–E 有一段埋在同一条管道里，属于同一个风险组。
+最优的 A–B–D–F 与 A–C–E–F 各用了其中一根，一锹下去两条都断，这一对不合格。
+
+残量图方法不认识“两根光纤不能同时用”这种规则。网不大时，可以按长度从小到大枚举第一条路，再为它找避开同组光纤的最短第二条：
+
+\codefile{srlg}{按 Yen 的次序枚举主路，并用下界提前停止}
+
+\begin{enumerate}
+\item 第一条取 A–B–E–F（12），它不涉及风险组；避开它的光纤，第二条为 A–C–D–F（17），合计 29。
+\item 第一条取 A–B–D–F（13），还要避开 C–E；剩下的网中 F 只连着 E，E 只连着 B，B 与 A 不通，无解。
+\item 第一条取 A–C–E–F（14），还要避开 B–D；剩下的 F–D–C 到不了 A，无解。
+\item 下一条 A–C–D–F 长 17，$2\times17=34\ge29$，停止。
+\end{enumerate}
+%@ f"最优值为 {srlg_pair(L,'A','F',{('B','D'):{'g'},('C','E'):{'g'}})[0]}"
+最优值为 29。第 4 步用了一个简单的界：设第一条是两条中较短的，它的两倍就是总长的下界。
+所有长度不到 14.5 的路都试过，就证明了 29 最优。
+
+\begin{warningbox}
+代码中的 $K$ 是枚举上限。循环若因为用完 $K$ 条路而结束，而不是因为界成立而停止，结果就只是一个可行解，没有最优性的证明。
+写程序时应区分这两种结束方式。
+\end{warningbox}
+
+\subsection{交付前核对四件事}
+
+\begin{itemize}
+\item 两条路的端点正确，每一段都是网中真实存在的光纤。
+\item 把两条路的光纤按无向边列出来，没有重复；要求点分离时，中间城市也没有重复。
+\item 总长等于按原始长度重新相加的结果，不要直接相信势还原后的数。
+\item 找不到两条路时，用最大流核对是否真的不存在，避免把贪心的失败当成网络的缺陷。
+\end{itemize}
+
+\chapterchecks{disjoint-paths-worked}

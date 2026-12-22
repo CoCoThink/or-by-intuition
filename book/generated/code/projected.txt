@@ -1,0 +1,19 @@
+def capacity_dual(adj, demands, W, step, rounds):
+    """松弛每条边的容量 W。各业务独立走“长度 + 价格”最短路。"""
+    lam = {edge(u, v): 0.0 for u in adj for v in adj[u]}
+    best, rows = -inf, []
+    for k in range(1, rounds + 1):
+        g = {u: {v: adj[u][v] + lam[edge(u, v)] for v in adj[u]} for u in adj}
+        paths = {d: shortest(g, s, t) for d, (s, t) in demands.items()}
+        value = sum(p[0] for p in paths.values()) - W * sum(lam.values())
+        best = max(best, value)
+        load = {e: 0 for e in lam}
+        for _, p in paths.values():
+            for e in edges_of(p):
+                load[e] += 1
+        routes = {d: p for d, (_, p) in paths.items()}
+        rows.append((k, value, best, dict(lam), load, routes))
+        a = step(k)
+        for e in lam:                        # 超载涨价，空闲降价，不低于 0
+            lam[e] = max(0.0, lam[e] + a * (load[e] - W))
+    return best, rows

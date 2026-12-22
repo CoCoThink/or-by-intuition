@@ -1,0 +1,17 @@
+def dijkstra(adj, s, t=None):
+    dist, prev = {s: 0}, {}
+    done, order = set(), []
+    heap = [(0, s)]
+    while heap:
+        d, u = heappop(heap)
+        if u in done:            # 旧记录：u 已用更小的距离出堆
+            continue
+        done.add(u)
+        order.append(u)
+        if u == t:
+            break
+        for v, w in adj[u].items():
+            if v not in done and d + w < dist.get(v, inf):
+                dist[v], prev[v] = d + w, u
+                heappush(heap, (d + w, v))   # 不改旧记录，直接再压一条
+    return dist, prev, order

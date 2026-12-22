@@ -1,0 +1,119 @@
+\chapterrule
+\section{邻域搜索：每次改一点，会停在哪里？}
+\label{ch:neighborhood-search}
+
+巡检车现在要走遍六座城市，再回到 A。城市再多一些，BHK 就算不动了。
+换个朴素的做法：先随便拿一条路线，看看小改一下能不能变短；能就改，直到怎么小改都不行。
+这就是\term{local-search}{邻域搜索}，后面几章的方法都是从它长出来的。
+
+\subsection{三个部件}
+
+\begin{itemize}
+\item \textbf{解的写法。}这里写成城市的排列，例如 A–B–E–D–C–F，末尾回到 A。
+\item \textbf{邻域。}一次小改能得到的所有解。改法不同，邻域就不同。
+\item \textbf{走法。}从邻域里挑哪一个，什么时候停。
+\end{itemize}
+距离用\chapref{bellman-held-karp}的度量闭包。总长是首尾相连的六段之和。
+
+\subsection{只对调相邻两座城市}
+
+固定 A 在最前，每次把相邻的两座城市对调，一共 4 种改法。每轮全部算一遍，走最短的那个：
+\begin{booktable}
+\input{generated/tab-swap}
+\end{booktable}
+从 43 降到 34，再降到 29，然后四种改法都变长，停下。
+\rerun{swap}
+
+停下的地方叫\term{local-optimum}{局部最优}。它在自己的邻域里最好，别处可能还有更好的：
+%@ f"真正的最优是 {best_tour(closure(L)[0])[0]}"
+这个例子里真正的最优是 27。
+
+\codefile{descent}{最速下降：每轮走邻域里最好的一步}
+
+\subsection{换一种改法，同一个解就不再是局部最优}
+
+路线 A–B–E–F–D–C 长 29。把中间的 E–F–D 整段掉头，变成 A–B–D–F–E–C：
+\[
+\text{去掉 }B\text{–}E(6),\ D\text{–}C(7);\quad\text{换上 }B\text{–}D(6),\ E\text{–}C(5);\qquad 29-13+11=27.
+\]
+这种“反转一段”的改法叫 \term{two-opt}{2-opt}。反转一段等于剪断两条边，再以另一种方式接上。
+%@ "都会停在 27" if {descend(closure(L)[0],('A',)+q,two_opt_moves)[0] for q in permutations('BCDEF')}=={27} else "错"
+六城网上，从 120 种初始排列中的任何一种出发，2-opt 都会停在 27。
+
+\textbf{局部最优是对邻域而言的。}邻域越大，局部最优越少、越好，但每一步要看的邻居也越多：
+\begin{booktable}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+邻域 & 邻居个数 & 换掉几条边 & 适合修什么毛病\\\midrule
+相邻交换 & 约 $n$ & 3 & 相邻两点次序颠倒\\
+搬移一点 & 约 $n^2$ & 3 & 某一点放错了地方\\
+2-opt & 约 $n^2/2$ & 2 & 路线自己交叉\\
+3-opt & 约 $n^3/6$ 的倍数 & 3 & 整段换位置\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+
+\codefile{moves}{三种邻域}
+
+\subsection{不要每次都从头算总长}
+
+上面的例子只看了 4 条边。60 座城市的路线有 60 段，2-opt 每个邻居重新求和要 60 次加法，增量计算只要 4 次：
+\begin{equation}
+\Delta=D_{ac}+D_{bd}-D_{ab}-D_{cd},
+\label{eq:two-opt-delta}
+\end{equation}
+其中 $a,b$ 是反转段左端前后的城市，$c,d$ 是右端前后的城市。$\Delta<0$ 才值得动手。
+这要求距离对称：反转后，段内每条边的方向都变了，距离不对称时段内的长度也得重算。
+
+\codefile{fast2opt}{增量计算，遇到改进立即执行}
+
+这段代码还换了走法：一发现改进就执行，不等扫完整个邻域，叫\textbf{首次改进}。它每步便宜，步数多；
+\textbf{最速下降}每步扫完再选，步数少。两者最终质量差别通常不大，首次改进往往更快。
+
+\textbf{增量计算几乎总是启发式提速最多的一处改动}，先做它，再谈调参数。
+
+\subsection{怎样跳出局部最优？}
+
+\noindent\textbf{多起点。}从许多随机排列出发，各自下降，留最好的。实现简单，还能并行。
+
+\noindent\textbf{模拟退火。}允许变差，但越来越挑剔。变差 $\Delta$ 时，以概率
+\begin{equation}
+\exp(-\Delta/T)
+\label{eq:metropolis}
+\end{equation}
+接受，$T$ 叫\term{temperature}{温度}，从高到低逐渐下降。变差 5 时，$T=10$ 的接受概率约 $0.61$，$T=1$ 时约 $0.007$。
+起初几乎随便走，最后几乎只接受改进。
+
+\codefile{anneal}{模拟退火，2-opt 邻域，温度按几何速度下降}
+
+起始温度可以这样定：先随机改几百次，看变差的平均幅度 $\bar\Delta$，取 $T_0$ 使 $\exp(-\bar\Delta/T_0)\approx0.5$。
+结束温度取到最小的变差几乎不会被接受为止。
+
+\noindent\textbf{记住去过哪里}，这是下一章的禁忌搜索；\textbf{一次改很多}，这是再下一章的大邻域搜索。
+
+\subsection{在 14 座城市上对答案}
+
+NSFNET 14 个节点的巡回，BHK 给出的最优值是 138。都从就近构造的 150 出发：
+\begin{booktable}
+\input{generated/tab-tour-nsf}
+\end{booktable}
+相邻交换只前进了 1；搬移和 2-opt 一两步就到达最优。\textbf{起点相同，走法相同，差别全在邻域。}
+
+规模再大就没有标准答案了，要靠上一章的下界。60 个随机点上，就近构造是 700，2-opt 降到 632，下界是 564，
+%@ f"还差 {100*(EXP['tour_60']['two_opt']/EXP['tour_60']['bound']-1):.0f}\\%"
+还差 12\%。从 100 个随机起点做 2-opt，最好的一次是 566，最差的一次是 705，平均 612：
+单次结果的运气成分很大，报告启发式的效果时要给出分布，不能只报最好的一次。
+%@ [f"最好的一次是 {EXP['tour_60']['multi_best']}", f"最差的一次是 {EXP['tour_60']['multi_worst']}", f"平均 {EXP['tour_60']['multi_mean']:.0f}"]
+\rerun{tour-nsf}
+
+\subsection{邻域从问题里来}
+
+把这套办法搬到别的问题上，只需重新回答“一次小改是什么”：
+\begin{itemize}
+\item 光网络选路：把一条业务换到另一条候选路；对调两条业务的处理次序；拆下两条业务重放。
+\item 排产：对调两道工序；把一道工序搬到另一台机器。
+\item 选址：关掉一个站点，另开一个。
+\end{itemize}
+好的邻域有两个特征：小改之后多半仍可行，或者容易修好；目标的变化能快速算出。
+
+\chapterchecks{neighborhood-search}

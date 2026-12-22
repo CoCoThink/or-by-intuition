@@ -1,0 +1,25 @@
+def remove(state, flows, out):
+    """拆下一批业务。空了的光路随之关闭，两个端口就省下来了。"""
+    ends, spare, route = state
+    for d in out:
+        for k in route.pop(d):
+            spare[k] += flows[d][2]
+    busy = {k for ks in route.values() for k in ks}
+    for k in set(ends) - busy:
+        del ends[k], spare[k]
+
+def scattered(state, q, rng):                      # 随便拆几条业务
+    names = sorted(state[2])
+    return rng.sample(names, min(len(names), rng.randint(*q)))
+
+def emptiest(state, q, rng):                       # 拆掉装得较空的一条光路
+    ends, spare, route = state
+    k = max(rng.sample(sorted(ends), min(4, len(ends))), key=spare.get)
+    return [d for d in route if k in route[d]]
+
+def one_city(state, q, rng):                       # 拆掉同一座城市的两条光路
+    ends, spare, route = state
+    v = rng.choice(ends[rng.choice(sorted(ends))])
+    near = [k for k in sorted(ends) if v in ends[k]]
+    hit = set(rng.sample(near, min(2, len(near))))
+    return [d for d in route if hit & set(route[d])]

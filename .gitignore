@@ -1,0 +1,15 @@
+# LaTeX 中间文件与编译产物
+/book/build/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.toc
+*.synctex.gz
+# Python 与编译的基准程序
+__pycache__/
+/heap_bench
+.DS_Store
+.vscode/
+.idea/

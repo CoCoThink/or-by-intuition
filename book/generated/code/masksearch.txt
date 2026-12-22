@@ -1,0 +1,23 @@
+def mask_dijkstra(adj, s, t, must):
+    """直接在 (节点, 已访问必经点) 状态图上跑 Dijkstra，不用先算两两最短路。"""
+    bit = {v: 1 << i for i, v in enumerate(must)}
+    full = (1 << len(must)) - 1
+    start = (s, bit.get(s, 0))
+    dist, prev, heap, pops = {start: 0}, {}, [(0, start)], 0
+    while heap:
+        d, state = heappop(heap)
+        if d > dist[state]:
+            continue
+        pops += 1
+        u, mask = state
+        if u == t and mask == full:
+            path = [state]
+            while path[-1] in prev:
+                path.append(prev[path[-1]])
+            return d, tuple(v for v, _ in reversed(path)), pops
+        for v, w in adj[u].items():
+            nxt = (v, mask | bit.get(v, 0))
+            if d + w < dist.get(nxt, inf):
+                dist[nxt], prev[nxt] = d + w, state
+                heappush(heap, (d + w, nxt))
+    return inf, None, pops

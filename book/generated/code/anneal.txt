@@ -1,0 +1,16 @@
+def anneal(D, tour, rounds, T0, T1, rng):
+    """模拟退火：变差 Δ 时以 exp(-Δ/T) 的概率接受，T 按几何速度下降。"""
+    n, tour = len(tour), list(tour)
+    now = best = tour_length(D, tuple(tour))
+    keep = tuple(tour)
+    for k in range(rounds):
+        T = T0 * (T1 / T0) ** (k / rounds)
+        i, j = sorted(rng.sample(range(1, n), 2))
+        a, b, c, d = tour[i - 1], tour[i], tour[j], tour[(j + 1) % n]
+        delta = D[a][c] + D[b][d] - D[a][b] - D[c][d]
+        if delta <= 0 or rng.random() < exp(-delta / T):
+            tour[i:j + 1] = reversed(tour[i:j + 1])
+            now += delta
+            if now < best:
+                best, keep = now, tuple(tour)
+    return best, keep
