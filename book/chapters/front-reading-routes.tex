@@ -27,7 +27,25 @@
 \noindent\textbf{书中的约定。}
 长度以百公里计，费用以万元／月计。无向边 A–B 的两个方向长度相同。
 “精确算法”指结束时能证明最优的算法；“启发式”指不给这种证明的算法，它找到的解可能恰好最优，只是自己不知道。
-算例的全部数据见附录~\ref*{app:reference}。带 {\symboliconfont ★} 的方框是证明或推广，第一遍可以跳过。
+算例的全部数据见附录~\ref*{app:reference}。带 {\symboliconfont ★} 的方框是更完整的证明或推广，第一遍可以跳过；读懂正文不依赖它们。
+
+\noindent\textbf{先认几个记号。}公式里反复出现的符号不多。遇到长式子，先看“对谁求和、对谁取最小”，再代一组数进去，多半就读懂了。
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{27mm}p{58mm}X@{}}
+\toprule
+记号 & 意思 & 例子\\\midrule
+$\sum_{e\in p}\mu_e$ & 把路 $p$ 上每根光纤的 $\mu_e$ 加起来 & $p$ 是 A–B–E 时，等于 $\mu_{AB}+\mu_{BE}$\\
+$\sum_{p\ni e}x_p$ & 对所有经过光纤 $e$ 的路求和 & $p\ni e$ 就是 $e\in p$，只是反过来写\\
+$\min_p[\,\cdot\,]$ & 让 $p$ 取遍所有的路，留下最小的值 & 三条路长 $12,13,14$，最小值是 $12$\\
+$\max\{0,x\}$ & 负数变成 0，其余不变 & $\max\{0,-0.8\}=0$\\
+$x\in\{0,1\}$ & $x$ 只能取 0 或 1，常用来表示“选不选” & 选了这条路，$x=1$\\
+$S\setminus\{v\}$ & 从集合 $S$ 里去掉 $v$ & $\{B,C,E\}\setminus\{C\}=\{B,E\}$\\
+$\lfloor x\rfloor,\ \lceil x\rceil$ & 向下取整、向上取整 & $\lfloor2.5\rfloor=2$，$\lceil2.5\rceil=3$\\
+$\log_2n$ & $n$ 反复对半分，分几次剩下 1 & $\log_28=3$，$\log_2 10^6\approx20$\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+下标只是编号：$\ell_e$ 是光纤 $e$ 的长度，$\ell_p$ 是整条路 $p$ 的长度，等于沿途 $\ell_e$ 之和。
 
 \noindent\textbf{没有讲什么。}单纯形法的实现细节、非线性规划、随机规划和排队论不在本书范围内。
 光网络部分只保留影响算法设计的物理约束，不讨论器件与传输损伤的建模。

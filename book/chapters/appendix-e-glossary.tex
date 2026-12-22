@@ -24,8 +24,10 @@
 \gl{label}{标签}{label}{算法贴在节点上的当前信息，例如距离}
 \gl{relax-edge}{松弛一条边}{edge relaxation}{检查经过这条边是否更近，更近就更新}
 \gl{bellman-ford}{Bellman–Ford}{Bellman–Ford}{反复扫描全部边，允许负边的最短路算法}
+\gl{big-o}{大 O 记号}{big O notation}{步数随规模增长的快慢，忽略固定倍数}
 \gl{heap}{堆}{heap}{快速取出最小元素的数据结构}
 \gl{lazy-deletion}{惰性删除}{lazy deletion}{不改旧记录，弹出时再丢弃过期的}
+\gl{amortized}{分摊复杂度}{amortized complexity}{一长串操作的总时间平均到每一次}
 \gl{heuristic}{估计}{heuristic function}{A* 中对剩余距离的估计}
 \gl{admissible}{可采纳}{admissible}{估计从不高估}
 \gl{consistent}{一致}{consistent}{估计满足三角形不等式}
@@ -34,19 +36,20 @@
 \gl{disjoint}{分离最短路对}{shortest disjoint paths}{互不共用边（或点）、总长最小的两条路}
 \gl{residual}{残量图}{residual graph}{加入反向弧、允许反悔的图}
 \gl{min-cost-flow}{最小费用流}{minimum-cost flow}{以最低费用送出给定流量}
+\gl{np-hard}{NP 难}{NP-hard}{至今没有总能在多项式时间内解完的办法的一大批问题}
 \gl{srlg}{共享风险链路组}{shared risk link group}{会一起失效的一组链路}
 \gl{rcsp}{资源约束最短路}{resource-constrained shortest path}{除了长度，还限制其他累计量的最短路}
 \gl{dominate}{支配}{dominate}{每一项都不差，因此另一个可以丢弃}
 \gl{pareto}{帕累托集合}{Pareto set}{互不支配的全部标签或方案}
 \gl{closure}{度量闭包}{metric closure}{任意两点之间的最短距离表}
-\gl{bhk}{Bellman–Held–Karp}{Bellman–Held–Karp}{以（已访问集合，当前位置）为状态的动态规划}
+\gl{bhk}{Bellman–Held–Karp}{Bellman–Held–Karp}{按“去过哪些、停在哪”做的动态规划}
 \gl{lagrangian}{拉格朗日松弛}{Lagrangian relaxation}{把约束移入目标，违反就罚款}
 \gl{lagrangian-dual}{拉格朗日对偶问题}{Lagrangian dual}{寻找使下界最高的价格}
 \gl{duality-gap}{对偶间隙}{duality gap}{最优值与最好的拉格朗日界之差}
 \gl{decomposition}{分解}{decomposition}{把一个问题拆成互不相干的小问题}
 \gl{subgradient}{次梯度}{subgradient}{有折角的函数上代替梯度的方向}
 \gl{projection}{投影}{projection}{把走出范围的点拉回最近的合法点}
-\gl{one-tree}{1-树}{1-tree}{其余点的生成树加上起点的两条边，用来给巡回定下界}
+\gl{one-tree}{1-树}{1-tree}{其余点的生成树加上起点的两条边}
 \gl{local-search}{邻域搜索}{local search}{从一个解出发，反复换成附近更好的解}
 \gl{local-optimum}{局部最优}{local optimum}{在自己的邻域内最好的解}
 \gl{two-opt}{2-opt}{2-opt}{反转一段路线，换掉两条边}

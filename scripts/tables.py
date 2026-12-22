@@ -73,6 +73,20 @@ def t_demands():
             ['长度', *[first[d][0] for d in DEMANDS]]]
 
 
+TOLLS = {('A', 'B'): 4, ('C', 'E'): 2}          # 序章的过路费
+
+
+@table('tolls', 'lcccccc', ['业务', *DEMANDS])
+def t_tolls():
+    toll = lambda q: sum(TOLLS.get(e, 0) for e in edges_of(q))
+    best = {d: min((length(L, q) + toll(q), length(L, q), q) for q in simple_paths(L, s, t))    # 并列取较短的
+            for d, (s, t) in DEMANDS.items()}
+    return [['综合价最小的路', *[p(q) for _, _, q in best.values()]],
+            ['长度', *[l for _, l, _ in best.values()]],
+            ['过路费', *[total - l for total, l, _ in best.values()]],
+            None, ['综合价', *[total for total, _, _ in best.values()]]]
+
+
 def three_plans():
     R1, R2 = (rwa.candidate_routes(L, DEMANDS, k) for k in (1, 2))
     a, _ = rwa.ksp_first_fit(L, R1, W, list(DEMANDS))
@@ -286,6 +300,15 @@ def t_orders():
     best = min(rows)[0]
     nn = bhk.nearest_neighbor(D, 'A', 'F', ('B', 'C', 'E'))[1]
     return [[p(o), '+'.join(map(str, seg)), t, '最优' if t == best else ('就近策略' if o == nn else '')] for t, o, seg in rows]
+
+
+@table('payments', 'lcccccc', ['路', '费用 $c$', r'长度 $\ell$', *[f'$\\lambda={x}$' for x in ('0', '1', '1.5', '3')]])
+def t_payments():
+    front = multiobj.pareto([(length(C, q), length(L, q), q) for q in simple_paths(L, 'A', 'F')])
+    pay = lambda c, l, lam: c + lam * (l - 13)
+    rows = [[p(q), c, l, *[m(pay(c, l, x)) for x in (0, 1, 1.5, 3)]] for c, l, q in front]
+    low = [min(pay(length(C, q), length(L, q), x) for q in simple_paths(L, 'A', 'F')) for x in (0, 1, 1.5, 3)]
+    return rows + [None, [r'最小值 $L(\lambda)$', '', '', *[f'\\textbf{{{m(v)}}}' for v in low]]]
 
 
 @table('larac', 'ccccccc', ['轮次', '便宜端', '短端', r'$\lambda$', '综合价最小的路', r'界 $L(\lambda)$', '下一步'])

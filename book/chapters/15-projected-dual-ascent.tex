@@ -9,7 +9,12 @@
 \subsection{把容量约束换成八个价格}
 
 每条业务 $d$ 选一条路 $p_d$，光纤 $e$ 上的业务数不超过 $W=2$，目标是总长度最小。
-给光纤 $e$ 定价 $\lambda_e\ge0$，把容量约束移进目标：
+给光纤 $e$ 定价 $\lambda_e\ge0$，照上一章的办法，把“负载 $-2$”乘以单价加进目标：
+\[
+\sum_d\ell_{p_d}+\sum_e\lambda_e(\text{负载}_e-2).
+\]
+光纤 $e$ 的负载，就是经过它的业务数。所以 $\sum_e\lambda_e\times\text{负载}_e$ 既可以按光纤收钱，也可以按业务算账：每条业务付它沿途的价格，总数一样。
+改按业务算，每条业务各自的账就分开了：
 \begin{equation}
 L(\boldsymbol\lambda)=\sum_d\min_{p}\Big[\ell_p+\sum_{e\in p}\lambda_e\Big]-2\sum_e\lambda_e.
 \label{eq:capacity-dual}
@@ -27,7 +32,18 @@ g_e=\text{负载}_e-2
 \label{eq:subgradient}
 \end{equation}
 指出了上升的方向：超载为正，涨价能抬高界；空闲为负，降价能抬高界。
-$L$ 有折角，在折角处斜率不唯一，$g$ 叫\term{subgradient}{次梯度}：它不一定是最陡的方向，但总指向离最优价格更近的一侧。
+
+“固定选择”是个假设，价格一变，业务可能改道，这时 $g$ 还可靠吗？先让价格全为 0，六条业务各走最短路，总长 47，负载是 A–B 4 条、B–E 3 条、E–F 2 条、B–D 和 C–E 各 1 条，其余为 0。
+把价格换成任意的 $\boldsymbol\lambda$，若六条业务\textbf{不改道}，每根光纤多收 $\lambda_e\times\text{负载}_e$，再减去 $2\lambda_e$，应付总额是 $47+\sum_eg_e\lambda_e$；允许改道，只会更省。所以
+\begin{equation}
+L(\boldsymbol\lambda)\ \le\ 47+\sum_eg_e\lambda_e.
+\label{eq:subgradient-bound}
+\end{equation}
+右边是关于价格的一次式，画出来是一个平面，$L$ 处处不高于它。例如 $\lambda_{AB}=4$，$\lambda_{CE}=2$ 时，右边是 $47+2\times4-1\times2=53$，与序章算出的界正好相等。
+反过来看：某组价格的界若比 47 高，它的 $\sum_eg_e\lambda_e$ 必定大于 0，从 0 走向它的方向与 $\vect g$ 的夹角不到 $90^\circ$。
+\textbf{$g$ 不一定指着最优价格，但沿它走一小步，总会离最优价格更近。}
+
+$L$ 与上一章的包络线一样有折角，折角处斜率不唯一，所以 $g$ 不叫梯度，叫\term{subgradient}{次梯度}。
 
 走一步后，价格可能变成负数，而价格必须非负，那就拉回到 0：
 \begin{equation}
@@ -47,7 +63,8 @@ $L$ 有折角，在折角处斜率不唯一，$g$ 叫\term{subgradient}{次梯�
 其余光纤 $g\le0$，价格保持 0，不会变成负数，这就是投影。
 
 \noindent\textbf{第 2 轮。}A–B 收 2、B–E 收 1。d1 改走 A–C–E–F（14），因为原路变成 $12+3=15$；d3 改走 A–C–E（11），原路变成 12；
-d5 走 B–D–F 与 B–E–F 都是 10，按字母序取前者。各业务综合价之和减去 $2\times(2+1)$，得到 50，下界上升了 3。
+d5 走 B–D–F 与 B–E–F 都是 10，按字母序取前者。d1 到 d6 的综合价依次是 $14,11,11,5,10,5$，合计 56，减去 $2\times(2+1)=6$，得到 50，下界上升了 3。
+%@ (lambda r: ["$14,11,11,5,10,5$，合计 56" if [round(length(L,q)+sum(r[3][e] for e in edges_of(q))) for q in r[5].values()]==[14,11,11,5,10,5] and round(r[1])==50 else "错"])(capacity_dual(L,DEMANDS,W,lambda k:1/k,2)[1][1])
 但现在 C–E 挤了 3 条，轮到它涨价。
 
 \noindent\textbf{第 3 轮以后。}价格在几根光纤之间来回试探，界缓慢上升：$50.5,\ 50.83,\ 51.33,\dots$
@@ -78,13 +95,18 @@ d5 走 B–D–F 与 B–E–F 都是 10，按字母序取前者。各业务综�
 \end{booktable}
 \begin{itemize}
 \item \textbf{固定步长}会在最优价格附近来回跨过去，停不下来。步长 1 在这里碰巧踩中 53，因为存在一组全为整数的最优价格；步长 0.3 踩不中，停在 52.90。
-\item \textbf{递减步长}满足 $\alpha_k\to0$ 且 $\sum\alpha_k=\infty$ 时，理论上保证收敛。$1/k$ 合格，但减得太快，后期很慢；$2/\sqrt k$ 前期更有冲劲。
+\item \textbf{递减步长}满足两个条件时，理论上保证收敛：$\alpha_k$ 趋于 0，全部加起来却是无穷大。
+不趋于 0，就会像固定步长那样来回跨；总和有限，就可能半路走不动。
+例如取 $1/k^2$，$1+\frac14+\frac19+\cdots\approx1.64$，A–B 的负载最多 4，每轮最多涨 $2\alpha_k$，跑再多轮也涨不到 $3.3$，而最优价格是 4。
+%@ (lambda b,r: "涨不到 $3.3$" if max(x[4]['A','B'] for x in r)==4 and b<51.5 and r[-1][3]['A','B']<3.3 else "错")(*capacity_dual(L,DEMANDS,W,lambda k:1/k**2,2000))
+$1/k$ 合格，但减得太快，后期很慢；$2/\sqrt k$ 前期更有冲劲。
 \item \textbf{Polyak 步长}利用已知的上界：
 \begin{equation}
 \alpha_k=\theta_k\,\frac{\text{上界}-L(\boldsymbol\lambda)}{\|\vect g\|^2},\qquad 0<\theta_k\le2.
 \label{eq:polyak}
 \end{equation}
-离上界越远，步子越大。实践中最常用：连续若干轮没有进步就把 $\theta$ 减半。
+$\|\vect g\|^2$ 是各光纤 $g_e$ 的平方和。这个式子可以这样理解：沿 $\vect g$ 走 $\alpha$，每根光纤的价格变 $\alpha g_e$，由式~\eqref{eq:subgradient-bound} 那样的平面估计，界最多升高 $\sum_eg_e\times\alpha g_e=\alpha\|\vect g\|^2$。
+想补上“上界 $-L$”这么大的差距，$\alpha$ 就该取差距除以 $\|\vect g\|^2$；估计偏乐观，再乘一个系数 $\theta_k$ 来调节。实践中最常用：连续若干轮没有进步就把 $\theta$ 减半。
 \end{itemize}
 \rerun{dual-steps}
 
@@ -106,14 +128,19 @@ d5 走 B–D–F 与 B–E–F 都是 10，按字母序取前者。各业务综�
 \end{idea}
 
 \begin{proofbox}[title={{\symboliconfont ★} 选读：为什么会越来越接近最优价格}]
-设 $\boldsymbol\lambda^*$ 是最优价格。投影不会让点离可行的 $\boldsymbol\lambda^*$ 更远，所以
+设 $\boldsymbol\lambda^*$ 是最优价格，用 $\|\boldsymbol\lambda^k-\boldsymbol\lambda^*\|^2$（各分量之差的平方和）衡量还有多远。
+投影把负数拉回 0，而 $\boldsymbol\lambda^*$ 的分量都不为负，所以投影只会更近，不会更远。不计投影，走一步之后的距离用 $(a+b)^2=a^2+2ab+b^2$ 逐项展开：
 \[
 \|\boldsymbol\lambda^{k+1}-\boldsymbol\lambda^*\|^2\le\|\boldsymbol\lambda^k-\boldsymbol\lambda^*\|^2
 +2\alpha_k\,\vect g^\top(\boldsymbol\lambda^k-\boldsymbol\lambda^*)+\alpha_k^2\|\vect g\|^2.
 \]
-由凹性，$\vect g^\top(\boldsymbol\lambda^k-\boldsymbol\lambda^*)\le L(\boldsymbol\lambda^k)-L(\boldsymbol\lambda^*)\le0$。
-只要 $\alpha_k<2\,[L(\boldsymbol\lambda^*)-L(\boldsymbol\lambda^k)]/\|\vect g\|^2$，右边就比原来的距离小：
-\textbf{界可能暂时下降，到最优价格的距离却一定在缩短。}Polyak 步长就是照这个不等式设计的。
+中间一项用正文的平面估计。以 $\boldsymbol\lambda^k$ 为出发点，它写成 $L(\boldsymbol\lambda^*)\le L(\boldsymbol\lambda^k)+\vect g^\top(\boldsymbol\lambda^*-\boldsymbol\lambda^k)$，移项得
+\[
+\vect g^\top(\boldsymbol\lambda^k-\boldsymbol\lambda^*)\le-\,\delta_k,\qquad \delta_k=L(\boldsymbol\lambda^*)-L(\boldsymbol\lambda^k)\ge0.
+\]
+代回去，距离的平方至多变化 $-2\alpha_k\delta_k+\alpha_k^2\|\vect g\|^2$。只要 $0<\alpha_k<2\delta_k/\|\vect g\|^2$，它就是负的：
+\textbf{界可能暂时下降，到最优价格的距离却一定在缩短。}
+这个式子是 $\alpha_k$ 的二次函数，在 $\alpha_k=\delta_k/\|\vect g\|^2$ 处缩短得最多。$L(\boldsymbol\lambda^*)$ 事先不知道，换成手里的上界，就是 Polyak 步长。
 \end{proofbox}
 
 \subsection{★ 同一个办法给巡回路线定下界}
@@ -121,15 +148,28 @@ d5 走 B–D–F 与 B–E–F 都是 10，按字母序取前者。各业务综�
 
 让巡检车走遍所有城市再回来。每座城市恰好连着两条边，这条“度数为 2”的要求让问题变难。
 去掉它，只要求“连通，且恰好有一个经过起点的圈”，得到的结构叫 \term{one-tree}{1-树}：
-其余城市的最小生成树，加上起点最短的两条边。它很好求，而每条巡回都是一棵 1-树，所以最短 1-树是下界。
+其余城市的最小生成树（用总长最短的边把它们连成一片，不留圈），加上起点最短的两条边。
+它很好求，而每条巡回都是一棵 1-树：去掉起点，剩下一条连通的链；起点恰好有两条边。所以最短 1-树是下界。
 
-再给每座城市 $i$ 一个价格 $\pi_i$，边长改为 $D_{ij}+\pi_i+\pi_j$。度数大于 2 的城市太受欢迎，涨价；度数为 1 的降价。
+先在六城网上算一次，距离用\chapref{bellman-held-karp}的度量闭包。A 之外的五座城市，从短到长挑边，会成圈的跳过：E–F（3）、D–F（4）、C–E（5）、B–D（6），合计 18，连成一片。
+再加上 A 最短的两条边 A–B（3）和 A–C（6），共 $18+9=27$。所以六城巡回不可能短于 27。
+%@ "共 $18+9=27$" if best_tour(closure(L)[0])[0]==27 else "错"
+这棵 1-树恰好每座城市都连着两条边，它自己就是巡回 A–B–D–F–E–C–A，所以 27 最优，不必枚举 120 种排列。
+
+运气不好时，1-树里有的城市连着三四条边，有的只连一条。这时给每座城市 $i$ 一个价格 $\pi_i$，边长改为 $D_{ij}+\pi_i+\pi_j$。
+巡回经过每座城市时恰好用掉两条边，所以任何巡回的长度都增加同一个数 $2\sum_i\pi_i$，谁最短不变；1-树却会改变形状。把增加的部分扣掉，仍是下界：
+\[
+\text{最短巡回}\ \ge\ \big(\text{新边长下的最短 1-树}\big)-2\sum_i\pi_i.
+\]
+调价规则与光纤相同，次梯度是“度数 $-2$”：度数大于 2 的城市太受欢迎，涨价；度数为 1 的降价。
 度数约束是等式，$\pi_i$ 可正可负，所以不需要投影。
 
 \codefile{onetree}{Held–Karp 1-树界，Polyak 步长}
 
 对附录中 60 个随机点的巡回，这个下界是
 %@ f"{EXP['tour_60']['bound']:.0f}。"
-564。下一部分的启发式会不断逼近它。
+564；若不调价，$\pi$ 全取 0，1-树只能给出
+%@ f"{one_tree_bound(random_points()[1], 632, rounds=1):.0f}。"
+507。下一部分的启发式会不断逼近 564。
 
 \chapterchecks{projected-dual-ascent}

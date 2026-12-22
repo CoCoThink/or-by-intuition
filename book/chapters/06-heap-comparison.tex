@@ -14,7 +14,10 @@
 \begin{booktable}
 \input{generated/tab-heap-ops}
 \end{booktable}
-三种 $d$ 叉堆的趋势与上一章的分析相符：$d$ 越大，树越矮，搬动越少；孩子越多，比较越多。
+先用上一章的式子估一估二叉堆。搜索时堆里平均只有约 240 个元素，$\log_2240\approx7.9$ 层；下沉每层比 2 次，一次出队约 16 次，4 万次出队合计约 63 万次。
+实测的比较总数是 61 万，对得上。
+
+三种 $d$ 叉堆的趋势也与分析相符：$d$ 越大，树越矮，搬动越少；孩子越多，比较越多。
 从二叉换到四叉，
 %@ f"搬动减少 {100*(1-EXP['heap_counts']['四叉堆']['moves']/EXP['heap_counts']['二叉堆']['moves']):.0f}\\%"
 %@ f"比较只增加 {100*(EXP['heap_counts']['四叉堆']['compares']/EXP['heap_counts']['二叉堆']['compares']-1):.0f}\\%"
