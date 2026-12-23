@@ -1,0 +1,9 @@
+def stationary(P, rounds=10000):
+    """P[i][j]：从状态 i 走到 j 的概率。反复往前推，直到各状态的比例不再变化。"""
+    x = [1.0] + [0.0] * (len(P) - 1)
+    for _ in range(rounds):
+        new = [sum(x[i] * P[i][j] for i in range(len(P))) for j in range(len(P))]
+        if max(abs(a - b) for a, b in zip(x, new)) < 1e-13:
+            return new
+        x = new
+    return x

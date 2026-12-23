@@ -1,0 +1,15 @@
+def cover_cuts(width, gain, room):
+    """背包的线性松弛，反复加覆盖割。返回每轮的 (上限, 解, 新割)，割是不能全选的一组。"""
+    n, A, b, rows = len(width), [list(width)], [room], []
+    while True:
+        r = linprog([-g for g in gain], A_ub=A, b_ub=b, bounds=(0, 1))
+        over = [c for k in range(2, n + 1) for c in combinations(range(n), k)
+                if sum(width[i] for i in c) > room]                    # 放不下的组合
+        slack = lambda c: len(c) - 1 - sum(r.x[i] for i in c)          # 至多选“个数 − 1”个
+        cut = min(over, key=slack, default=None)
+        if cut is None or slack(cut) > -1e-9:
+            rows.append((-r.fun, r.x, None))
+            return rows
+        rows.append((-r.fun, r.x, cut))
+        A.append([int(i in cut) for i in range(n)])
+        b.append(len(cut) - 1)

@@ -1,0 +1,13 @@
+def knapsack(width, gain, room):
+    """table[i][r]：只看前 i 条业务、有 r 格可用时的最大收益。返回 (最优值, 选中的, 表)。"""
+    table = [[0] * (room + 1)]
+    for w, g in zip(width, gain):
+        old = table[-1]                      # 这条不装，照抄；装，就少 w 格、多收 g
+        take = lambda r: old[r - w] + g if r >= w else 0
+        table.append([max(old[r], take(r)) for r in range(room + 1)])
+    chosen, r = [], room
+    for i in reversed(range(len(width))):    # 倒推：值变了，说明装了第 i 条
+        if table[i + 1][r] != table[i][r]:
+            chosen.append(i)
+            r -= width[i]
+    return table[-1][room], chosen[::-1], table

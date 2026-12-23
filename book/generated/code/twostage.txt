@@ -1,0 +1,25 @@
+def reserve(adj, price, scenes, lost):
+    """先按 price 预订各光纤的容量，看到需求后再选路；送不到的每单位付 lost。
+
+    scenes: [(概率, {(起点, 终点): 需求})]。全部写进一个线性规划，返回 (期望费用, 预订量)。
+    """
+    links = sorted({edge(u, v) for u in adj for v in adj[u]})
+    hops = [(u, v) for u in adj for v in adj[u]]
+    cost, equal, limit = [price[e] for e in links], [], []   # 前几个变量是预订量
+    for p, need in scenes:                   # 每种情形各有一套流量，共用同一份预订
+        used = [{j: -1} for j in range(len(links))]          # 流量之和 − 预订量 <= 0
+        for (s, t), d in need.items():
+            flow = {a: len(cost) + k for k, a in enumerate(hops)}      # 各弧流量的编号
+            miss = len(cost) + len(hops)     # 没送到多少
+            cost += [0] * len(hops) + [p * lost]
+            for v in adj:                    # 流出 − 流入 + 没送到的 = 需求
+                row = {k: (a[0] == v) - (a[1] == v) for a, k in flow.items() if v in a}
+                row[miss] = (v == s) - (v == t)
+                equal.append((row, d * row[miss]))
+            for a, k in flow.items():
+                used[links.index(edge(*a))][k] = 1
+        limit += [(row, 0) for row in used]
+    left = lambda rs: np.array([[row.get(k, 0) for k in range(len(cost))] for row, _ in rs])
+    right = lambda rs: [b for _, b in rs]
+    r = linprog(cost, left(limit), right(limit), left(equal), right(equal))
+    return r.fun, {e: x for e, x in zip(links, r.x) if x > 1e-9}

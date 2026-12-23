@@ -1,0 +1,135 @@
+\chapterrule
+\section{决策分析：不知道明天怎样，今天怎么选？}
+\label{ch:decision-analysis}
+
+明年要用几条波长，现在说不准，可能是 2 条、4 条或 6 条。
+现在预订，每条 3 万元；明年不够再临时加租，每条 5 万元；订多了不退。
+今天就要签合同，订几条？
+
+到目前为止，数据都是已知的，“最好”只有一个意思。数据不确定时，先要说清：\textbf{拿什么来比较两个方案}。
+
+\subsection{把每种方案在每种情形下的结果列出来}
+
+预订 $x$ 条，需求是 $d$ 条，总费用是 $3x+5\max\{0,d-x\}$。
+\begin{booktable}
+\input{generated/tab-criteria}
+\end{booktable}
+没有哪一行处处都好：订 2 条，需求少时最省，需求多时最惨；订 6 条，费用雷打不动，却总是偏高。
+右边四列是四种比较方法，每列的最好值用粗体标出，它们选中的方案并不相同。
+\rerun{criteria}
+
+\subsection{完全不知道概率时，看态度}
+
+\begin{itemize}
+\item \textbf{做最坏的打算：}比较每行最大的数，26、22、18，选订 6 条。不管发生什么，花费都不超过 18。
+\item \textbf{做最好的打算：}比较每行最小的数，选订 2 条。
+\item \textbf{少留遗憾：}先看每种情形下的最低费用，依次是 6、12、18；实际花费减去它，就是事后的\term{regret}{后悔值}。
+订 2 条，需求是 6 时要花 26，比 18 多 8；订 4 条，最多后悔 6；订 6 条，需求是 2 时后悔 12。选最大后悔最小的，订 4 条。
+\end{itemize}
+三种准则没有对错，它们表达的是态度。先挑准则，再看结果，不要反过来为喜欢的方案找准则。
+
+\subsection{知道概率时，比平均数}
+
+假设根据历年记录，需求是 2、4、6 的概率分别是 $0.3$、$0.5$、$0.2$。订 4 条的平均费用是
+\[
+0.3\times12+0.5\times12+0.2\times22=14,
+\]
+比订 2 条的 15 和订 6 条的 18 都低。同样的事要做很多次时，平均数最有说服力，因为好坏会互相抵消。
+
+如果有人能提前告诉你明年的需求，你愿意付多少钱？知道以后就能订得刚好，平均只花
+%@ (lambda r: f"$14-11.4={tables.f(r[3])}$")(uncertain.criteria(tables.booking(), [q for q,_ in SCENES]))
+$0.3\times6+0.5\times12+0.2\times18=11.4$。所以这条消息至多值 $14-11.4=2.6$ 万元。
+这叫\term{evpi}{完全信息的价值}。任何市场调查的报价若高于它，不必细看就可以回绝。
+
+\codefile{criteria}{几种准则的比较，以及完全信息的价值}
+
+\subsection{决定分几步做：画一棵树}
+
+要不要上一项新业务？做成了赚 100，做砸了亏 80，成功的可能是 $0.6$。直接上，平均
+\[
+0.6\times100-0.4\times80=28.
+\]
+也可以先花 5 试点。真正有前途的业务，试点有 $0.9$ 的可能成功；没前途的，也有 $0.2$ 的可能侥幸成功。试点以后再决定上不上。
+
+决定和偶然交替出现时，画成\term{decision-tree}{决策树}最清楚：方块由自己选，圆圈由运气选。
+从最右边往回算：圆圈取平均，方块取最大。这就是\chapref{dynamic-programming}的倒推。
+
+\begin{bookfigure}{fig:decision-tree}{方块处自己选，取最大；圆圈处看运气，取平均。先试点比直接上更好}{决策树：直接上 28，先试点 42.6，不上 0}
+\begin{tikzpicture}[x=1mm,y=1mm,font=\footnotesize,
+ pick/.style={rectangle,draw=ink,fill=white,line width=.9pt,minimum size=5mm,inner sep=1pt},
+ luck/.style={circle,draw=blue,fill=blueback,line width=.9pt,minimum size=5mm,inner sep=0pt}]
+\node[pick] (r) at (0,0) {};
+\node[luck] (a) at (32,24) {};\node[luck] (b) at (32,-7) {};\node[anchor=west] (z) at (31,-31) {$0$};
+\node[pick] (p) at (74,3) {};\node[pick] (n) at (74,-20) {};
+\node[luck] (g) at (106,10) {};
+\draw (r)--node[above,sloped]{直接上} (a);
+\draw[datacolor,line width=1.6pt] (r)--node[above,sloped]{先试点} (b);
+\draw (r)--node[below,sloped]{不上} (z);
+\draw (a)--(60,30) node[right]{成功 $0.6$：$+100$};\draw (a)--(60,19) node[right]{失败 $0.4$：$-80$};
+\draw (b)--node[above,sloped]{试点成功 $0.62$} (p);\draw (b)--node[below,sloped]{试点失败 $0.38$} (n);
+\draw[datacolor,line width=1.6pt] (p)--node[above,sloped]{上} (g);\draw (p)--(100,-3) node[right]{停：$0$};
+\draw (g)--(120,15) node[right]{$0.87$：$+100$};\draw (g)--(120,5) node[right]{$0.13$：$-80$};
+\draw (n)--(100,-14) node[right]{上：平均 $-51.6$};\draw[datacolor,line width=1.6pt] (n)--(100,-25) node[right]{停：$0$};
+\node[text=datacolor,font=\footnotesize\bfseries] at (32,17.5) {$28$};
+\node[text=datacolor,font=\footnotesize\bfseries,align=center] at (32,-14.5) {$47.6-5$\\$=42.6$};
+\node[text=datacolor,font=\footnotesize\bfseries] at (74,9) {$76.8$};
+\node[text=datacolor,font=\footnotesize\bfseries] at (74,-26) {$0$};
+\end{tikzpicture}
+\end{bookfigure}
+
+树上的概率要自己算。试点成功有两种来路：有前途而且成功，$0.6\times0.9=0.54$；没前途却侥幸，$0.4\times0.2=0.08$。合计 $0.62$。
+所以看到试点成功以后，业务真有前途的可能从 $0.6$ 升到 $0.54/0.62\approx0.87$。用新消息修正旧判断，这一步叫 \term{bayes}{Bayes 公式}。
+
+%@ [f"平均 ${100*.54/.62-80*.08/.62:.1f}$", f"平均 ${100*.06/.38-80*.32/.38:.1f}$"]
+试点成功后上，平均 $76.8$；试点失败后上，平均 $-51.6$，不如停下，得 0。
+%@ f"$0.62\\times76.8+0.38\\times0-5={uncertain.rollback(('碰',[(.62,('选',{'上':('碰',[(.54/.62,100),(.08/.62,-80)]),'停':0})),(.38,('选',{'上':('碰',[(.06/.38,100),(.32/.38,-80)]),'停':0}))]))-5:.1f}$"
+于是“先试点”的平均收益是 $0.62\times76.8+0.38\times0-5=42.6$，比直接上的 28 高。
+试点的价值不在于它本身赚钱，而在于\textbf{它能让你改主意}。如果不论试点结果如何都照样上，这 5 就白花了。
+
+\codefile{rollback}{决策树：选择取最大，偶然取平均}
+
+概率是估计的，该问一句：估错多少，结论会变？直接上的平均收益是 $100p-80(1-p)$，$p>\frac49\approx0.44$ 就为正。
+估计的 $0.6$ 比分界线高出不少，偏差几个百分点不要紧；若偏差可能有 $0.2$，就该先去查清楚。这就是\chapref{sensitivity-analysis}的问法。
+
+\subsection{平均数相同，感受不同}
+
+一边是稳拿 28，一边是六成赚 100、四成亏 80。平均数都是 28，多数人选前者；亏 80 会倒闭的小公司更是如此。
+平均数没有把“输不起”算进去。
+
+办法是先把钱换算成\term{utility}{效用}，再求平均。越往上，多赚一块带来的满足越少，所以换算曲线越来越平。
+举个例子，取效用为 $\sqrt{\text{收益}+100}$。直接上的平均效用是
+%@ (lambda u: [f"\\approx{u:.2f}", f"$10.27^2-100\\approx{u*u-100:.1f}$"])(.6*200**.5+.4*20**.5)
+\[
+0.6\sqrt{200}+0.4\sqrt{20}\approx10.27,
+\]
+相当于稳拿 $10.27^2-100\approx5.6$。对这样的公司来说，一项平均赚 28 的业务只值 $5.6$，有人出 10 就该转让。
+只做一次、输赢很大的决定，要看效用；天天重复、每次输赢不大的，看平均数就够了。
+
+\subsection{标准不止一条：权重从哪里来}
+
+选供应商要看价格、时延和可靠性。\chapref{multi-objective}说过，最稳妥的做法是列出互不支配的方案，让人来挑。
+若一定要打总分，权重不要拍脑袋，可以用\term{ahp}{层次分析法}（AHP）：一次只比较两条标准，说出前者的重要程度是后者的几倍。
+\[
+\begin{array}{c|ccc|cc}
+&\text{价格}&\text{时延}&\text{可靠}&\text{几何平均}&\text{权重}\\\hline
+\text{价格}&1&3&5&\sqrt[3]{15}\approx2.47&0.65\\
+\text{时延}&\frac13&1&2&\sqrt[3]{2/3}\approx0.87&0.23\\
+\text{可靠}&\frac15&\frac12&1&\sqrt[3]{1/10}\approx0.46&0.12
+\end{array}
+\]
+每行求几何平均，再除以总和，就是权重。
+%@ (lambda r: ["$" + ",".join(f"{x:.2f}" for x in r[0]) + "$", f"是 ${r[1]:.3f}$"])(uncertain.pairwise_weights([[1,3,5],[1/3,1,2],[1/5,1/2,1]]))
+三个权重是 $0.65,0.23,0.12$。两两比较时说的话可能前后矛盾：价格是时延的 3 倍，时延是可靠的 2 倍，那价格应当是可靠的 6 倍，这里却填了 5。
+\textbf{一致性比率}衡量矛盾有多大，不超过 $0.1$ 就可以接受，本例是 $0.003$。
+
+\codefile{pairwise}{两两比较求权重，并检查前后是否一致}
+
+\begin{warningbox}
+权重表达的是填表人的看法，不是客观事实。换一个人填，或者候选名单里多一家、少一家，排名都可能改变。
+报告结果时，把两两比较的表一起附上，再试着把权重上下挪动一点，看第一名会不会换。
+\end{warningbox}
+
+\chapterchecks{decision-analysis}
+
+\par\smallskip
+决策表只有三种方案、三种情形，可以全部列出来。方案是一整张网的预订量时，就列不完了。下一章把“先决定、后知道”写进优化模型。

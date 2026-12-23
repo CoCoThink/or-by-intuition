@@ -1,0 +1,15 @@
+def prim(adj, s):
+    """从 s 长出一棵树，每次接上离树最近的点。与 Dijkstra 只差压进堆的键。"""
+    done, tree = set(), []
+    heap = [(0, s, None)]
+    while heap:
+        w, v, u = heappop(heap)
+        if v in done:
+            continue
+        done.add(v)
+        if u is not None:
+            tree.append((u, v))
+        for x, l in adj[v].items():
+            if x not in done:
+                heappush(heap, (l, x, v))    # Dijkstra 在这里压的是 w + l
+    return sum(adj[u][v] for u, v in tree), tree

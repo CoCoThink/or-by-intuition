@@ -1,0 +1,21 @@
+def simulate(servers, load, hold, rounds, rng, room=0):
+    """事件驱动的仿真：堆里只放“谁在什么时候结束”。hold(rng) 抽取占用时间，平均为 1。
+
+    room 是等待席的个数。返回 (被拒的比例, 被接收者的平均等待)。
+    """
+    now, busy, line, lost, waited = 0.0, [], [], 0, 0.0
+    for _ in range(rounds):
+        now += rng.expovariate(load)         # 下一个请求到达
+        while busy and busy[0] <= now:       # 先处理在它之前结束的
+            end = heappop(busy)
+            if line:
+                came = line.pop(0)
+                waited += end - came
+                heappush(busy, end + hold(rng))
+        if len(busy) < servers:
+            heappush(busy, now + hold(rng))
+        elif len(line) < room:
+            line.append(now)
+        else:
+            lost += 1
+    return lost / rounds, waited / (rounds - lost)

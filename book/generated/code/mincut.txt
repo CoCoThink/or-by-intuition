@@ -1,0 +1,10 @@
+def min_cut(cap, room, s, tiny=0):
+    """残量图里从 s 还能到的城市在一边，其余在另一边；中间的光纤都已用满。"""
+    side, todo = {s}, [s]
+    while todo:
+        u = todo.pop()
+        for v, r in room[u].items():
+            if r > tiny and v not in side:
+                side.add(v)
+                todo.append(v)
+    return side, [(u, v) for u in cap for v in cap[u] if u in side and v not in side]

@@ -8,11 +8,12 @@
 \begin{Verbatim}[fontsize=\small]
 python3 -m pip install -r requirements-book.txt
 python3 scripts/show.py            # 列出全部表名
-python3 scripts/show.py layered      # 打印第 23 章的搜索过程
+python3 scripts/show.py layered    # 打印分层图路线的搜索过程
 \end{Verbatim}
 书中写着“复算”的地方，命令都是最后这种形式。
 
 \subsection{算法库 \texttt{scripts/orbook/}}
+\noindent\textbf{公用部分、建模、最短路与网络}
 \begin{booktable}
 \begin{tabularx}{\linewidth}{@{}lXl@{}}
 \toprule
@@ -20,15 +21,38 @@ python3 scripts/show.py layered      # 打印第 23 章的搜索过程
 \texttt{network.py} & 六城网、业务、NSFNET 和随机实例。\textbf{要换数据，只改这里} & 全书\\
 \texttt{graph.py} & 图的表示、路长、枚举简单路 & \ref{ch:variables-constraints-objective}\\
 \texttt{milp.py} & 线性规划示例、分支定界、RWA 的整数规划 & \ref{ch:linear-programming-duality}、\ref{ch:integer-programming}\\
+\texttt{simplex.py} & 单纯形、两阶段、对偶单纯形、变动范围、Gomory 割 & \ref{ch:simplex-method}、\ref{ch:sensitivity-analysis}、\ref{ch:cutting-planes}\\
+\texttt{modeling.py} & 集合覆盖、设施选址 & \ref{ch:binary-modeling}\\
+\texttt{cuts.py} & 覆盖割、断圈约束 & \ref{ch:cutting-planes}\\
 \texttt{shortest.py} & Dijkstra、A*、Bellman–Ford & \ref{ch:dijkstra}、\ref{ch:a-star}\\
 \texttt{heaps.py} & $d$ 叉堆、惰性堆、配对堆、桶队列 & \ref{ch:heap-optimization}、\ref{ch:heap-comparison}\\
 \texttt{ksp.py} & Yen & \ref{ch:k-shortest-paths}\\
+\texttt{trees.py} & Kruskal、Prim、沿树绕行 & \ref{ch:minimum-spanning-tree}\\
+\texttt{flows.py} & 最大流、最小费用流、运输、指派、邮递员 & \ref{ch:max-flow-min-cut}、\ref{ch:transportation-assignment}\\
+\texttt{schedule.py} & 关键路径、赶工、工期模拟、排序规则 & \ref{ch:project-planning}、\ref{ch:sequencing}\\
+\texttt{dp.py} & 倒推、背包、分配、逐月进货 & \ref{ch:dynamic-programming}、\ref{ch:inventory}\\
 \texttt{disjoint.py} & Bhandari、Suurballe、拆点、风险组 & \ref{ch:disjoint-paths}、\ref{ch:disjoint-paths-worked}\\
 \texttt{labels.py} & 资源约束最短路 & \ref{ch:multi-label}\\
 \texttt{bhk.py} & 度量闭包、BHK、清单状态图 & \ref{ch:bellman-held-karp}、\ref{ch:bellman-held-karp-worked}\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+\clearpage
+\noindent\textbf{松弛、启发式、不确定与光网络}
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+文件 & 内容 & 章\\\midrule
 \texttt{lagrangian.py} & 割线法、投影次梯度、1-树界 & \ref{ch:lagrangian-relaxation}、\ref{ch:projected-dual-ascent}\\
 \texttt{tours.py} & 邻域、退火、禁忌、ALNS & \ref{ch:neighborhood-search}–\ref{ch:adaptive-large-neighborhood}\\
 \texttt{multiobj.py} & 前沿、$\varepsilon$-约束、非支配排序 & \ref{ch:multi-objective}\\
+\texttt{convex.py} & 梯度下降、障碍法、Frank–Wolfe & \ref{ch:nonlinear-programming}\\
+\texttt{uncertain.py} & 决策准则与决策树、L 形切割、两阶段规划、鲁棒路 & \ref{ch:decision-analysis}、\ref{ch:stochastic-robust}\\
+\texttt{stock.py} & 订货批量、报童、再订货点、仿真 & \ref{ch:inventory}\\
+\texttt{queues.py} & 逐个推算、Erlang 公式、离散事件仿真、阻塞率 & \ref{ch:queueing}\\
+\texttt{mdp.py} & 稳态分布、值迭代、接不接 & \ref{ch:markov-decision}\\
+\texttt{games.py} & 矩阵博弈、虚拟对局、均衡、Shapley 值 & \ref{ch:matrix-games}\\
 \texttt{rwa.py} & 占用掩码、首次命中、次序搜索、ALNS & \ref{ch:rwa-rsa-problem}、\ref{ch:ksp-pipeline}\\
 \texttt{colgen.py} & 列生成下界 & \ref{ch:column-generation}\\
 \texttt{layered.py} & 分层图搜索、主备光路、并查集 & \ref{ch:layered-search}\\
@@ -53,6 +77,15 @@ print(rwa.summary(NSF, demands, plan))          # (拒绝数, 总长)
 rwa.verify(NSF, demands, plan, 16)              # 独立核对有无冲突
 bound, price, _, _ = colgen.column_generation(NSF, demands, 16)
 print(bound, {e: p for e, p in price.items() if p > 1e-6})
+\end{Verbatim}
+其他模块也一样，输入都是普通的列表和字典：
+\begin{Verbatim}[fontsize=\small]
+from orbook import flows, simplex, stock
+
+goal, rows = simplex.two_phase([5, 4], [[6, 4], [1, 2]], [24, 6])
+print(goal[1], *simplex.point(rows, ['x1', 'x2']))   # 21 3 3/2
+print(flows.assign([[8, 5], [7, 3]])[:2])            # (11, [0, 1])
+print(stock.eoq(demand=1200, setup=100, hold=6))     # (200.0, 1200.0)
 \end{Verbatim}
 
 \subsection{检查与重跑}

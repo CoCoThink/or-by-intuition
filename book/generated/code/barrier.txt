@@ -1,0 +1,15 @@
+def barrier(c, A, b, x, mu, rounds=50):
+    """最大化 c·x + mu × (各项剩余与各变量的对数之和)。x 须严格在内部。返回 (解, 价格)。"""
+    c, A, b, x = (np.asarray(v, float) for v in (c, A, b, x))
+    for _ in range(rounds):
+        s = b - A @ x                                          # 剩余，始终大于 0
+        g = c - A.T @ (mu / s) + mu / x                        # 梯度
+        H = A.T @ np.diag(mu / s ** 2) @ A + np.diag(mu / x ** 2)      # 弯曲程度（取负号）
+        d = np.linalg.solve(H, g)                              # 牛顿方向
+        t = 1.0
+        while min(b - A @ (x + t * d)) <= 0 or min(x + t * d) <= 0:
+            t /= 2                                             # 不许碰到边界
+        x = x + t * d
+        if np.abs(d).max() < 1e-12:
+            break
+    return x, mu / (b - A @ x)

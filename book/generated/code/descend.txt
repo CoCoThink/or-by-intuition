@@ -1,0 +1,7 @@
+def descend(slope, x, step, rounds):
+    """沿斜率的反方向走，步子等于 step × 斜率。"""
+    path = [x]
+    for _ in range(rounds):
+        x -= step * slope(x)
+        path.append(x)
+    return path

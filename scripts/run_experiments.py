@@ -8,13 +8,15 @@ python3 scripts/run_experiments.py --check    # 重跑并与已记录的结果�
 from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from collections import Counter
 from itertools import combinations
 import json
 from math import inf
 from pathlib import Path
 import random
-from orbook import bhk, colgen, groom, heaps, layered, ksp, lagrangian, network, regen, rwa, shortest, tours
-from orbook.graph import edges_of, length, simple_paths
+from orbook import (bhk, colgen, convex, cuts, flows, groom, heaps, layered, ksp, lagrangian, mdp, modeling, network, queues,
+                    regen, rwa, schedule, shortest, simplex, stock, tours, trees)
+from orbook.graph import edges_of, length, simple_paths, undirected
 
 OUT = Path(__file__).resolve().parents[1] / 'book/data/experiments.json'
 NSF = network.NSF
@@ -278,6 +280,134 @@ def rsa_case(K):
     return dict(K=K, total=sum(width.values()), rows=out)
 
 
+def simplex_steps():
+    """单纯形法走几步：随机例子的平均与最多，以及 Klee–Minty 的特制例子。"""
+    rows = []
+    for n in (5, 10, 20, 30):
+        rng, steps = random.Random(1), []
+        for _ in range(20):
+            c = [rng.randint(1, 20) for _ in range(n)]
+            A = [[rng.randint(1, 20) for _ in range(n)] for _ in range(n)]
+            b = [rng.randint(50, 200) * n // 5 for _ in range(n)]
+            steps.append(len(simplex.simplex(*simplex.dictionary(c, A, b))))
+        rows.append([n, sum(steps) / 20, max(steps)])
+    cube = {}
+    for n in (3, 5, 8, 10):                  # max Σ10^(n−j)x_j，2Σ_{j<i}10^(i−j)x_j + x_i <= 100^(i−1)
+        A = [[2 * 10 ** (i - j) if j < i else int(i == j) for j in range(n)] for i in range(n)]
+        d = simplex.dictionary([10 ** (n - 1 - j) for j in range(n)], A, [100 ** i for i in range(n)])
+        cube[n] = len(simplex.simplex(*d))
+    return dict(random=rows, cube=cube)
+
+
+def link_prices():
+    """100 条业务：三条有价格的链路各加 1 到 8 个波长，下界实际降多少。"""
+    dem, links = network.nsf_demands(100), list(network.NSF_LENGTH)
+    base, mu, _, _ = colgen.column_generation(NSF, dem, 16)
+    room = lambda e, k: {x: 16 + k * (x == e) for x in links}
+    return [dict(link=e, price=mu[e], saved=[base - colgen.column_generation(NSF, dem, room(e, k))[0] for k in (1, 2, 4, 8)])
+            for e in links if mu[e] > 1e-6]
+
+
+def cover_nets():
+    """100 座城市的随机平面网，每座城市 30 以内要有一座站：贪心、最优、线性松弛。"""
+    out = []
+    for seed in (1, 2, 3):
+        D = bhk.closure(network.planar_net(100, seed))[0]
+        reach, fee = {u: {v for v in D if D[u][v] <= 30} for u in D}, {u: 1 for u in D}
+        out.append(dict(seed=seed, greedy=modeling.greedy_cover(reach, fee)[0], best=modeling.cover(reach, fee)[0],
+                        relaxed=modeling.cover(reach, fee, True)[0], largest=max(map(len, reach.values()))))
+    return out
+
+
+def tour_cuts():
+    """断圈割逐轮收紧，以及沿最小生成树绕行的近似巡回。"""
+    _, D = network.random_points()
+    out = {}
+    for name, M in (('nsf', bhk.closure(NSF)[0]), ('sixty', {i: dict(enumerate(r)) for i, r in enumerate(D)})):
+        value, x, rows = cuts.subtour_bound(M)
+        tree, tour = trees.tree_tour(M, next(iter(M)))
+        out[name] = dict(first=rows[0][0], value=value, whole=all(abs(v - 1) < 1e-6 for v in x.values()),
+                         rounds=len(rows), cuts=sum(len(c) for _, c in rows), tree=tree, walk=tours.tour_length(M, tour))
+        if name == 'nsf':
+            out[name]['rows'] = [[v, [sorted(S) for S in c]] for v, c in rows]
+    return out
+
+
+def fiber_cuts():
+    """NSFNET 全部节点对：不共用光纤的路最多几条（等于最小割）。"""
+    one = undirected({e: 1 for e in network.NSF_LENGTH})
+    return Counter(flows.max_flow(one, s, t)[0] for s, t in combinations(sorted(NSF), 2))
+
+
+def assign_scale():
+    """随机工时 1 到 100 的指派：逐个挑最便宜的，与最优相比。"""
+    out = []
+    for n in (10, 50, 100):
+        best = greedy = 0
+        for seed in range(10):
+            rng = random.Random(seed)
+            c = [[rng.randint(1, 100) for _ in range(n)] for _ in range(n)]
+            best += flows.assign(c)[0]
+            greedy += flows.greedy_assign(c)[0]
+        out.append([n, greedy / 10, best / 10])
+    return out
+
+
+def plan_simulation():
+    """三点估计：按工期 12 到 14 天，公式与仿真各说有多大把握。"""
+    return [[d, *schedule.simulate_plan(network.TASKS, network.GUESS, d, 20000, random.Random(1))] for d in (12, 13, 14)]
+
+
+def team_gaps():
+    """先长后短分给 3 队：20 个随机任务，与下界相比。"""
+    out = []
+    for n in (6, 10, 20, 40):
+        rng, worst, total = random.Random(n), 0, 0
+        for _ in range(100):
+            t = [rng.randint(1, 20) for _ in range(n)]
+            v, _, low = schedule.longest_first(t, 3)
+            worst, total = max(worst, v / low - 1), total + v / low - 1
+        out.append([n, total / 100, worst])
+    return out
+
+
+def split_flow():
+    """NSFNET，100 条业务可以拆分，越挤越慢：Frank–Wolfe 的当前值与下界。"""
+    size = network.NSF_LENGTH
+    _, rows = convex.frank_wolfe(NSF, network.nsf_demands(100), lambda e, x: size[e] * x * (1 + x / 32),
+                                 lambda e, x: size[e] * (1 + x / 16), 200)
+    return [[k, *rows[k - 1]] for k in (1, 2, 5, 10, 50, 200)]
+
+
+def stock_runs():
+    """再订货点 46、批量 200：随时盘点与每天盘点一次，不断货的周期比例。"""
+    return {name: [stock.simulate_stock(200, 46, 9, 4, 5000, random.Random(s), review) for s in (1, 2, 3)]
+            for name, review in (('随时', 0), ('每天', 1))}
+
+
+def queue_runs():
+    """排队公式与仿真对照。"""
+    vary, same = (lambda r: r.expovariate(1)), (lambda r: 1.0)
+    run = lambda *a, **k: queues.simulate(*a, 200000, random.Random(1), **k)
+    return dict(lost_vary=run(2, 1, vary)[0], lost_same=run(2, 1, same)[0],
+                wait_vary=run(1, .8, vary, room=10 ** 9)[1], wait_same=run(1, .8, same, room=10 ** 9)[1])
+
+
+def blocking_case(load):
+    """NSFNET，16 个波长，业务随到随走：公式估算与四种仿真的拒绝率。"""
+    run = lambda K, convert=False: queues.dynamic_blocking(NSF, 16, load, K, 40000, random.Random(1), convert=convert)
+    return dict(load=load, formula=queues.fixed_point(NSF, 16, load), convert=run(1, True), k1=run(1), k3=run(3), k5=run(5))
+
+
+def admission_case(W):
+    """波长越多，该给贵的业务留几条；与来者不拒相比多收多少。"""
+    moves = mdp.admission(W, network.OFFERS, network.LEAVE * 2 / W)
+    _, rule, _ = mdp.value_iteration(moves, .9 ** (2 / W))
+    every = {n: '贵＋便宜' if n < W else '都不接' for n in moves}
+    return dict(W=W, keep=sum(a == '贵' for a in rule.values()), smart=mdp.long_run(moves, rule)[0],
+                every=mdp.long_run(moves, every)[0])
+
+
 ALNS_SETTINGS = [((3, 8), 5.0, .05), ((3, 8), 15.0, .3), ((4, 15), 15.0, .3)]
 
 
@@ -285,6 +415,9 @@ def run_all():
     with ProcessPoolExecutor(3) as pool:
         jobs = {'heap_counts': pool.submit(heap_counts), 'astar': pool.submit(astar_counts),
                 'ksp': pool.submit(ksp_stats), 'tour_nsf': pool.submit(tour_nsf), 'tour_60': pool.submit(tour_60)}
+        jobs.update({f.__name__: pool.submit(f) for f in (
+            simplex_steps, link_prices, cover_nets, tour_cuts, fiber_cuts, assign_scale, plan_simulation, team_gaps,
+            split_flow, stock_runs, queue_runs)})
         many = {'alns_60': [pool.submit(tour_60_alns, s) for s in ALNS_SETTINGS],
                 'rwa': [pool.submit(rwa_case, c) for c in [(80, 16), (100, 16), (120, 16)]],
                 'reach': [pool.submit(reach_case, r) for r in (30, 40, 60)],
@@ -293,7 +426,9 @@ def run_all():
                 'regen': [pool.submit(regen_case, r) for r in (30, 40)],
                 'groom': [pool.submit(groom_case, (n, *k)) for n in GROOM_SIZES for k in ((0, 1), (1, 1), (1, 2), (1, 3))],
                 'groom_small': [pool.submit(groom_small, s) for s in range(10)],
-                'rsa': [pool.submit(rsa_case, K) for K in (1, 3, 5)]}
+                'rsa': [pool.submit(rsa_case, K) for K in (1, 3, 5)],
+                'blocking': [pool.submit(blocking_case, load) for load in (40, 60, 80, 100, 120)],
+                'admission': [pool.submit(admission_case, W) for W in (2, 4, 8, 16, 32)]}
         out = {k: f.result() for k, f in jobs.items()}
         out.update({k: [f.result() for f in fs] for k, fs in many.items()})
     return json.loads(json.dumps(out, ensure_ascii=False, default=float))

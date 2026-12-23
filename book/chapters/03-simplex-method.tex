@@ -1,0 +1,175 @@
+\chapterrule
+\section{单纯形法：沿着顶点走，直到没有更好的方向}
+\label{ch:simplex-method}
+
+上一章靠画图找到了顶点 $(3,1.5)$。变量有三个就难画，有一百个就画不出来。
+不过图说明了一件与画图无关的事：最优解总能在某个顶点上找到。
+本章把“顶点”和“沿着边走”都换成代数，得到求解线性规划最常用的算法；它停下来的时候，影子价格也会跟着出现。
+
+\subsection{顶点就是有两个量等于 0 的点}
+
+沿用板卡问题~\eqref{eq:board-lp}，把没用完的电力和槽位也写成变量：
+\begin{equation}
+s_1=24-6x_1-4x_2,\qquad s_2=6-x_1-2x_2.
+\label{eq:board-slack}
+\end{equation}
+这样的剩余量叫\term{slack}{松弛变量}。现在共有四个量 $x_1,x_2,s_1,s_2$，“可行”就是四个都不为负。
+
+图~\ref{fig:simplex-path} 里每条边线恰好对应一个量等于 0：横轴上 $x_2=0$，纵轴上 $x_1=0$，电力线上 $s_1=0$，槽位线上 $s_2=0$。
+顶点是两条线的交点，所以\textbf{令其中两个量等于 0，再解出另外两个，就得到一个交点}。四个里挑两个，共 6 种：
+\begin{booktable}
+\input{generated/tab-bases}
+\end{booktable}
+四个交点可行，就是可行域的四个角；另外两个解出了负数，落在外面。
+被解出来的那一组变量叫一个\term{basis}{基}，等于 0 的叫\textbf{非基变量}。
+
+把所有的基列出来，挑利润最大的可行点，答案一定对，可惜列不完。
+%@ "9\\times10^{58}" if 9.0e58 < math.comb(200,100) < 9.1e58 else "错"
+100 个变量、100 条约束时，要从 200 个量里挑 100 个，约有 $9\times10^{58}$ 种挑法。
+所以要有方向地走，只看少数几个。
+
+\begin{bookfigure}{fig:simplex-path}{六个交点里四个可行（实心）；单纯形法从原点出发，沿着边走两步就到了}{可行多边形、六个交点，以及从原点经 (4,0) 到 (3,1.5) 的两段箭头}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=104mm,height=66mm,xmin=0,xmax=7,ymin=0,ymax=6.8,
+ xlabel={$x_1$（甲）},ylabel={$x_2$（乙）},xtick={0,...,6},ytick={0,...,6}]
+\addplot[fill=blueback,draw=none] coordinates {(0,0)(4,0)(3,1.5)(0,3)} \closedcycle;
+\addplot[flowcolor,thick,domain=0:4] {6-1.5*x} node[pos=.35,right=2pt,font=\footnotesize]{电力用完，$s_1=0$};
+\addplot[teal,thick,domain=0:6] {3-0.5*x} node[pos=.72,above right,font=\footnotesize]{槽位用完，$s_2=0$};
+\addplot[datacolor,line width=2pt,->] coordinates {(0,0)(3.9,0)};
+\addplot[datacolor,line width=2pt,->] coordinates {(4,0)(3.06,1.41)};
+\addplot[only marks,mark=*,mark size=2.2pt,ink] coordinates {(0,0)(4,0)(3,1.5)(0,3)};
+\addplot[only marks,mark=o,mark size=2.2pt,ink,thick] coordinates {(6,0)(0,6)};
+\node[anchor=south west,font=\footnotesize] at (axis cs:.05,.1) {利润 0};
+\node[anchor=south east,font=\footnotesize] at (axis cs:3.55,.08) {利润 20};
+\node[anchor=south west,font=\footnotesize] at (axis cs:3.0,1.62) {利润 21};
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{第一步：甲每块赚得多，先插甲}
+
+从最省事的角出发：什么都不插，$x_1=x_2=0$，利润 0。把其余的量都用这两个 0 写出来：
+\[
+\text{利润}=5x_1+4x_2,\qquad s_1=24-6x_1-4x_2,\qquad s_2=6-x_1-2x_2.
+\]
+利润里两个系数都是正数，加哪种板卡都能多赚。甲每块赚 5，比乙多，就先加甲，乙保持 0。
+
+能加几块？看每种资源能撑到多少：
+\[
+s_1=24-6x_1\ge0\ \Rightarrow\ x_1\le4,\qquad s_2=6-x_1\ge0\ \Rightarrow\ x_1\le6.
+\]
+电力先用光，所以停在 $x_1=4$。这一步叫\textbf{比值检验}：谁先降到 0，就由谁决定步长。
+现在等于 0 的两个量换成了 $s_1$ 和 $x_2$，正好是另一个角 $(4,0)$。在图上，就是沿横轴走到了隔壁的角。
+
+站在新的角上，再看一圈。做法与刚才相同：把其余的量都用现在的两个 0 写出来。
+由 $s_1$ 的式子解出 $x_1=4-\frac16s_1-\frac23x_2$，代入另外两式：
+\[
+\begin{aligned}
+\text{利润}&=5\left(4-\tfrac16s_1-\tfrac23x_2\right)+4x_2=20-\tfrac56s_1+\tfrac23x_2,\\
+s_2&=6-\left(4-\tfrac16s_1-\tfrac23x_2\right)-2x_2=2+\tfrac16s_1-\tfrac43x_2.
+\end{aligned}
+\]
+此刻的利润直接就能读出来：20。
+$x_2$ 前面的 $\frac23$ 还是正数，加乙仍然有赚头。为什么不是乙的利润 4？
+因为电力已经用光，加一块乙要腾出 4 单位电力，得拆掉 $\frac23$ 块甲，少赚 $5\times\frac23=\frac{10}3$；$4-\frac{10}3=\frac23$ 才是净赚的部分。
+这个\textbf{净变化率}叫\term{reduced}{检验数}。
+
+\subsection{第二步，然后停下}
+
+加乙，$s_1$ 保持 0。$x_1=4-\frac23x_2\ge0$ 允许加到 6，$s_2=2-\frac43x_2\ge0$ 只允许加到 $1.5$。槽位先用光，停在 $x_2=1.5$。
+新的两个 0 是 $s_1$ 和 $s_2$。由 $s_2$ 的式子解出 $x_2$，再代入其余各式：
+\[
+x_2=1.5+\tfrac18s_1-\tfrac34s_2,\qquad
+x_1=3-\tfrac14s_1+\tfrac12s_2,\qquad
+\text{利润}=21-\tfrac34s_1-\tfrac12s_2.
+\]
+利润里再也没有正的系数。$s_1,s_2$ 都不能为负，只会让利润变少，所以谁也超不过 21，而这个角上正好是 21。
+\textbf{没有正的检验数，就已经最优。}
+
+最后这个等式在上一章见过，就是式~\eqref{eq:board-identity}。那时它像是凭空写出来的，现在它是算出来的。
+两个检验数去掉负号，$0.75$ 和 $0.5$ 正是电力和槽位的影子价格。
+所以单纯形法停下时，一次交出三样东西：最优解、最优值，以及证明它最优的价格。
+
+把三个角上的式子排成表，每一行读作一个等式：左边的量 $=$ 常数 $+$ 各列系数乘以列顶的量。空格表示那个量在基里，不出现在右边。
+\begin{booktable}
+\input{generated/tab-simplex}
+\end{booktable}
+\rerun{simplex}
+
+这就是\term{simplex}{单纯形法}。每一步做三件事：挑一个正的检验数，让它\textbf{进基}；做比值检验，让先降到 0 的\textbf{出基}；换位，重写全部等式。
+
+\codefile{simplex}{单纯形法：选进、选出、换位。用分数运算，每一步都与手算一致}
+
+\begin{idea}
+单纯形法每次只与隔壁的角比较，这其实是一种邻域搜索（\chapref{neighborhood-search}）。
+一般的邻域搜索会停在“附近最好、别处更好”的地方，单纯形法却不会。
+原因在于它停下时，手里是一个对\textbf{所有}可行点都成立的等式，而不只是“邻居都不如我”。
+\end{idea}
+
+\subsection{三种意外}
+
+\noindent\textbf{没有谁拦着：目标无界。}
+某个检验数是正数，各行里它的系数却都不是负数，就没有哪个量会降到 0，利润可以一直涨。
+真实问题里出现这种结果，多半是漏写了约束。例如忘了电力和槽位，只写一条“甲最多比乙多 2 块”，两种板卡就可以一起无限增加。
+
+\noindent\textbf{换了基，却没有动：退化。}
+给板卡问题再加一条“甲最多 4 块”，剩余记作 $s_3=4-x_1$。
+第一步加甲时，电力和这条约束同时在 $x_1=4$ 用光，图上是三条线交在同一个角。
+%@ "步长是 0" if (lambda g: (simplex.pivot(*g,'x1','s3'), [t for *_,t in simplex.simplex(*g)])[1])(simplex.dictionary([5,4],[[6,4],[1,2],[1,0]],[24,6,4]))==[0,1] else "错"
+若让 $s_3$ 出基，$s_1$ 留在基里却等于 0。下一步加乙，$s_1$ 立刻拦住，步长是 0：等于 0 的量换了一个，位置没变。
+这叫\term{degenerate}{退化}。这个例子第三步就离开了；特别构造的例子会在同一个角上转圈，永远停不下来。
+\textbf{Bland 规则}可以防止转圈：进基和出基有多个选择时，都取编号最小的。
+
+\noindent\textbf{原点不可行：先找一个起点。}
+客户要求两种板卡合计至少 4 块，即 $x_1+x_2\ge4$。什么都不插违反了它，没有现成的起点。
+办法是先解另一个线性规划：允许每条约束暂时欠 $x_0$，问最少要欠多少。
+欠 0，就得到了可行的起点，去掉 $x_0$，从那里开始最大化利润；做不到欠 0，原问题就没有可行解。
+这叫\term{two-phase}{两阶段法}。
+%@ "最优值仍是 21" if simplex.two_phase([5,4],[[6,4],[1,2],[-1,-1]],[24,6,-4])[0][1]==21 else "错"
+%@ "没有可行解" if simplex.two_phase([5,4],[[6,4],[1,2],[-1,-1]],[24,6,-5]) is None else "错"
+要求合计 4 块时可以不欠，最优值仍是 21；要求合计 5 块时怎样都要欠，所以没有可行解：$(3,1.5)$ 的合计 $4.5$ 已经是最多的了。
+
+另一种做法是给 $x_0$ 定一笔很大的罚金 $M$，与利润合在一起一次解完，叫\textbf{大 $M$ 法}。
+它写起来省事，但 $M$ 太小会得到仍然欠着的“最优解”，太大又会放大舍入误差，所以求解器多用两阶段。
+
+\codefile{twophase}{两阶段法：先求最少欠多少，再求利润}
+
+\subsection{要走多少步？}
+
+随机生成变量数和约束数相同的线性规划，每种规模 20 个，数一数走了几步：
+\begin{booktable}
+\input{generated/tab-simplex-steps}
+\end{booktable}
+规模加倍，步数大约也加倍；候选的基却已经多得数不清。这就是单纯形法在实践中好用的原因。
+
+平均快，不等于总是快。Klee 和 Minty 在 1972 年造出一族特别的例子，$n$ 个变量有 $2^n$ 个角。按“检验数最大的先进基”来选，会把所有的角走遍：
+%@ [f"$n={n}$ 时走 {EXP['simplex_steps']['cube'][str(n)]} 步" for n in (3,10)]
+$n=3$ 时走 7 步，$n=10$ 时走 1023 步，每加一个变量就翻一倍。
+
+另一条思路不沿着边走，而是从区域内部穿过去，叫\textbf{内点法}，最坏情况下步数也不会成倍地翻上去，\chapref{nonlinear-programming}会讲它的原理。
+求解器里两种都有。规模很大、只解一次时，内点法常常更快；改动一点数据再解时，单纯形法可以从旧的基接着走，几步就够。
+后面的灵敏度分析、分支定界和割平面，靠的都是“接着走”。
+
+\begin{warningbox}
+这里的代码为看清原理而写。真正的求解器不保存整张表，只保存基的分解，还要花很大力气控制舍入误差。
+实际求解请用成熟的求解器，不要自己写。
+\end{warningbox}
+
+\begin{proofbox}[title={{\symboliconfont ★} 选读：写成矩阵，顺便证明强对偶}]
+把松弛变量并进来，约束写成等式 $A\vect x+\vect s=\vect b$。基变量那几列组成方阵 $B$，其余的列组成 $N$，对应的利润是 $\vect c_B$ 和 $\vect c_N$（松弛变量的利润为 0）。
+从 $B\vect x_B+N\vect x_N=\vect b$ 解出 $\vect x_B=B^{-1}\vect b-B^{-1}N\vect x_N$，代入利润：
+\[
+\text{利润}=\vect c_B^\top B^{-1}\vect b+\big(\vect c_N-N^\top\vect y\big)^\top\vect x_N,\qquad \vect y^\top=\vect c_B^\top B^{-1}.
+\]
+括号里就是检验数：自己的利润，减去按价格 $\vect y$ 折算的成本。
+第 $i$ 个松弛变量只占用一单位第 $i$ 种资源，自己没有利润，所以它的检验数是 $-y_i$。
+
+停下时，所有检验数都不大于 0。对松弛变量来说，这就是 $\vect y\ge0$；对原来的变量来说，就是 $A^\top\vect y\ge\vect c$。
+两条合起来，$\vect y$ 是对偶问题的可行解；它的目标值 $\vect b^\top\vect y=\vect c_B^\top B^{-1}\vect b$ 又正好等于当前的利润。
+用 Bland 规则一定会停，所以只要原问题有最优解，就有一组价格与它相等。这就是强对偶的一个完整证明，退化的情形也包括在内。
+\end{proofbox}
+
+\chapterchecks{simplex-method}
+
+\par\smallskip
+最优解和价格都有了。可是电力真的正好是 24 吗？甲板卡真的每块赚 5 吗？下一章看这些数变动时，哪些结论还站得住。

@@ -1,0 +1,11 @@
+def erlang_b(servers, load):
+    """没有地方等：全忙时来的请求被拒绝。load = 到达率 × 平均占用时间。返回被拒的概率。"""
+    b = 1.0
+    for c in range(1, servers + 1):          # 从 0 条波长开始，一条一条加
+        b = load * b / (c + load * b)
+    return b
+
+def erlang_c(servers, load):
+    """可以排队：到达时要等待的概率。要求 load < servers。"""
+    b = erlang_b(servers, load)
+    return servers * b / (servers - load * (1 - b))

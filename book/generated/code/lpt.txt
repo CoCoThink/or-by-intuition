@@ -1,0 +1,8 @@
+def longest_first(times, teams):
+    """把任务从长到短排好，依次交给当前最闲的一队。返回 (完工时刻, 分工, 下界)。"""
+    load, plan = [0] * teams, [[] for _ in range(teams)]
+    for t in sorted(times, reverse=True):
+        k = min(range(teams), key=load.__getitem__)
+        load[k] += t
+        plan[k].append(t)
+    return max(load), plan, max(max(times), -(-sum(times) // teams))

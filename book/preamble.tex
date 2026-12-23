@@ -111,6 +111,8 @@
 % ---- 交叉引用 ----
 \newcommand{\chapref}[1]{\hyperref[ch:#1]{第~\ref*{ch:#1}~章}}
 \newcommand{\mapchapter}[2]{\hyperref[ch:#1]{第~\ref*{ch:#1}~章 · #2}}
+\renewcommand{\thepart}{\chinese{part}}
+\newcommand{\partref}[1]{\hyperref[part:#1]{第\ref*{part:#1}部分}}
 \newcommand{\term}[2]{\phantomsection\label{term:#1}\textbf{#2}}
 \newcommand{\eyebrow}[1]{{\sffamily\bfseries\footnotesize\color{blue}#1}}
 
@@ -126,8 +128,10 @@
 % ---- 部分开篇与收尾 ----
 \newcommand{\partcrumb}[2]{\ifnum#1=\value{part}\relax{\bfseries\color{blue}#1\,#2（你在这里）}\else#1\,#2\fi}
 \newcommand{\partbreadcrumb}{\par\smallskip\noindent{\footnotesize\sffamily\color{muted}\textbf{全书路线}\enspace
-\partcrumb{1}{建模}\,›\,\partcrumb{2}{最短路}\,›\,\partcrumb{3}{带约束的路由}\,›\,\partcrumb{4}{启发式}\,›\,\partcrumb{5}{光网络}}\par}
-\newcommand{\partentry}[4]{%
+\partcrumb{1}{建模}\,›\,\partcrumb{2}{最短路}\,›\,\partcrumb{3}{网络与阶段}\,›\,\partcrumb{4}{带约束的路由}\,›\,\partcrumb{5}{启发式}\,›\,\partcrumb{6}{不确定}\,›\,\partcrumb{7}{光网络}}\par}
+\newcommand{\partentry}[5]{\label{part:#1}%
+\partentrybody{#2}{#3}{#4}{#5}}
+\newcommand{\partentrybody}[4]{%
 \begin{tcolorbox}[enhanced,colback=paper,colframe=linegray,boxrule=.5pt,arc=2mm,left=5mm,right=5mm,top=3mm,bottom=3mm]
 {\sffamily\footnotesize\bfseries\color{muted}为什么从这里开始}\par #1\end{tcolorbox}
 \begin{tcolorbox}[enhanced,colback=blueback,colframe=linegray,boxrule=.5pt,arc=2mm,left=5mm,right=5mm,top=3mm,bottom=3mm]

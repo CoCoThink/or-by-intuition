@@ -1,0 +1,13 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\setlength{\tabcolsep}{6pt}\begin{tabular}{@{}clrcrrr@{}}
+\toprule
+工序 & 内容 & 天数 & 紧前工序 & 最早开始 & 最晚开始 & 机动时间\\\midrule
+\textbf{a} & 现场勘察 & 2 & — & 0 & 0 & 0\\
+b & 采购设备 & 6 & — & 0 & 1 & 1\\
+\textbf{c} & 敷设光缆 & 5 & a & 2 & 2 & 0\\
+d & 机房改造 & 3 & a & 2 & 4 & 2\\
+e & 安装设备 & 2 & b、d & 6 & 7 & 1\\
+\textbf{f} & 光缆熔接 & 2 & c & 7 & 7 & 0\\
+\textbf{g} & 联调测试 & 3 & e、f & 9 & 9 & 0\\
+\bottomrule
+\end{tabular}}

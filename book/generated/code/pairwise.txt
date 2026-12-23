@@ -1,0 +1,8 @@
+def pairwise_weights(M):
+    """M[i][j]：标准 i 的重要程度是 j 的几倍。返回 (权重, 一致性比率)，后者不宜超过 0.1。"""
+    n = len(M)
+    mean = [prod(row) ** (1 / n) for row in M]               # 每行的几何平均
+    w = [x / sum(mean) for x in mean]
+    top = sum(sum(M[i][j] * w[j] for j in range(n)) / w[i] for i in range(n)) / n
+    chance = {3: .58, 4: .90, 5: 1.12, 6: 1.24}[n]           # 随手乱填时的平均偏差
+    return w, (top - n) / (n - 1) / chance

@@ -1,0 +1,28 @@
+def assign(cost):
+    """cost[i][j]：第 i 人做第 j 件事的代价。返回 (总代价, 每人的任务, 行价, 列价)。"""
+    n = len(cost)
+    row, col = [0] * n, [0] * n              # 始终保持 cost[i][j] >= row[i] + col[j]
+    owner = [None] * n                       # owner[j]：第 j 件事由谁做
+    for i in range(n):                       # 逐人加入，每次走一条最短增广路
+        slack, back, done = [inf] * n, [None] * n, set()
+        who, j0 = i, None
+        while who is not None:
+            for j in range(n):
+                if j not in done:
+                    d = cost[who][j] - row[who] - col[j]
+                    if d < slack[j]:
+                        slack[j], back[j] = d, j0
+            j1 = min((j for j in range(n) if j not in done), key=slack.__getitem__)
+            step = slack[j1]                 # 价格恰好调到出现下一个 0
+            row[i] += step
+            for j in done:
+                row[owner[j]] += step
+                col[j] -= step
+            slack = [x - step if j not in done else x for j, x in enumerate(slack)]
+            done.add(j1)
+            who, j0 = owner[j1], j1
+        while j0 is not None:                # 沿来路改派：每人让出旧任务，接新任务
+            owner[j0] = i if back[j0] is None else owner[back[j0]]
+            j0 = back[j0]
+    job = [owner.index(i) for i in range(n)]
+    return sum(cost[i][job[i]] for i in range(n)), job, row, col

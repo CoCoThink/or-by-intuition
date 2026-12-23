@@ -8,7 +8,7 @@
 |---|---|
 | [book/main.tex](book/main.tex) | 唯一整书入口，章节次序只在这里决定 |
 | [book/preamble.tex](book/preamble.tex) | 字体、颜色、全部宏和环境 |
-| [book/part-maps.tex](book/part-maps.tex) | 五个部分的开篇问题、学习目标、地图和收尾 |
+| [book/part-maps.tex](book/part-maps.tex) | 各部分的开篇问题、学习目标、地图和收尾 |
 | `book/chapters/NN-slug.tex` | 一章一个文件；`slug` 同时是标签 `ch:slug` 和练习文件名 |
 | `book/exercises/slug.tex` | 自测、练习、提示、解答的唯一来源 |
 | `book/generated/` | 生成的表、曲线和代码框，**不要手改** |
@@ -23,7 +23,7 @@
 3. **每个启发式都要配一个界或精确解。** 只说“效果不错”不算结论。
 4. **说清适用条件。** 贪心、支配、下界各自依赖什么假设，写在正文里。
 5. 句子短，少用形容词。术语第一次出现时用 `\term{键}{词}` 标出，并在附录术语表加一行。
-6. 不写死章号，用 `\chapref{slug}`。
+6. 不写死章号和部分号，用 `\chapref{slug}` 和 `\partref{名字}`；部分的名字是 [book/part-maps.tex](book/part-maps.tex) 里 `\partentry` 的第一个参数。
 
 ## 数字与生成文件
 
@@ -50,13 +50,13 @@ python3 scripts/build_generated.py
 python3 scripts/run_experiments.py
 ```
 
-第 24 章里求解器的限时结果单独记录，与机器快慢有关（约一分钟）：
+“再生器与端口”一章里求解器的限时结果单独记录，与机器快慢有关（约一分钟）：
 
 ```bash
 python3 scripts/port_solver.py
 ```
 
-堆的计时单独运行，结果与机器有关，更新时同时改第二部分里注明的机器型号：
+堆的计时单独运行，结果与机器有关，更新时同时改“堆的效率对比”一章里注明的机器型号：
 
 ```bash
 g++ -O2 -std=c++17 scripts/heap_bench.cpp -o heap_bench && ./heap_bench > book/data/heap-bench.csv
@@ -86,7 +86,7 @@ bash scripts/check_all.sh
 
 | 检查 | 能发现什么 |
 |---|---|
-| `check_book_contract.py` | 缺文件、缺标签、悬空引用、练习或术语表不同步、写死的章号 |
+| `check_book_contract.py` | 缺文件、缺标签、悬空引用、练习或术语表不同步、写死的章号或部分号 |
 | `build_generated.py --check` | 生成文件过期 |
 | `check_teaching_claims.py` | 正文数字与计算结果不符 |
 | `check_algorithms.py` | 算法在随机小图上与穷举不一致 |

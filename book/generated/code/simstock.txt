@@ -1,0 +1,20 @@
+def simulate_stock(q, r, lead, rate, rounds, rng, review=0):
+    """每次来一件需求；库存加在途降到 r 就订 q 件，lead 天后到。返回不断货的周期所占比例。
+
+    review=0 表示随时盘点；review=1 表示每天只在收盘时看一次，发现时往往已经低于 r。
+    """
+    now, stock, coming, cycles, bad, dry, seen = 0.0, r + q, [], 0, 0, False, 0
+    while cycles < rounds:
+        now += rng.expovariate(rate)
+        while review and seen + review <= now:                 # 到了盘点的时刻
+            seen += review
+            if stock + q * len(coming) <= r:
+                coming.append(seen + lead)
+        while coming and coming[0] <= now:                     # 到货，一个周期结束
+            coming.pop(0)
+            cycles, bad, dry, stock = cycles + 1, bad + dry, False, stock + q
+        stock -= 1                                             # 可以欠货，到货后补上
+        dry |= stock < 0
+        if not review and stock + q * len(coming) == r:
+            coming.append(now + lead)
+    return 1 - bad / cycles

@@ -54,7 +54,7 @@ x_{uv}=\begin{cases}1,&\text{路从 }u\text{ 直接走到 }v,\\0,&\text{否则�
 \min\ \sum_p \ell_p\,y_p,\qquad \sum_p y_p=1,\qquad y_p\in\{0,1\}.
 \]
 前一种叫\textbf{弧模型}，变量少、约束多；后一种叫\textbf{路径模型}，约束少，变量却可能多得写不下。
-第五部分的列生成就是为了对付后一种麻烦。
+\chapref{column-generation}的列生成就是为了对付后一种麻烦。
 
 \subsection{小网可以全部列出来}
 
@@ -112,7 +112,7 @@ x_{uv}=\begin{cases}1,&\text{路从 }u\text{ 直接走到 }v,\\0,&\text{否则�
 \toprule
 类别 & 结束时承诺什么 & 代价 & 本书例子\\\midrule
 精确算法 & 解最优，或者告诉你间隙 & 最坏情况下时间可能指数增长 & 分支定界、BHK\\
-近似算法 & 不差于最优的某个固定倍数 & 倍数常常偏保守 & 本书只略作提及\\
+近似算法 & 不差于最优的某个固定倍数 & 倍数常常偏保守 & 沿树绕行、先长后短\\
 启发式 & 没有承诺，靠实验说话 & 需要对照和下界来评价 & 禁忌搜索、ALNS\\
 \bottomrule
 \end{tabularx}

@@ -1,0 +1,183 @@
+\chapterrule
+\section{0-1 建模：用开关写出“至少”“如果”和“或者”}
+\label{ch:binary-modeling}
+
+要在六座城市里挑几座设维修站，使每座城市 8（百公里）以内至少有一座。开哪几座最便宜？
+这里没有“数量”，只有“开还是不开”。
+业务规则大多是这样的话：至少一个、至多一个、如果……就……、要么……要么……。
+0-1 变量能把它们写成一次不等式。写法往往不止一种，有的求解器一秒解完，有的跑上一夜。
+本章一边学写法，一边看它们的松弛有多紧。
+
+\subsection{“至少一座”：集合覆盖}
+
+令 $y_i=1$ 表示在城市 $i$ 设站。下表列出开办费，以及从每座城市出发、最短距离不超过 8 的城市：
+\begin{booktable}
+\input{generated/tab-cover}
+\end{booktable}
+哪些站能管到 A？只有 A、B、C。所以 A 的要求写成 $y_A+y_B+y_C\ge1$。每座城市写一行，就是\term{set-cover}{集合覆盖}模型：
+\[
+\min\ \sum_i f_iy_i,\qquad \sum_{i\text{ 管得到 }j}y_i\ge1\ \text{（每座城市 }j\text{）},\qquad y_i\in\{0,1\}.
+\]
+
+最自然的做法是贪心：每次选“新管到的每座城市”花钱最少的站。
+F 花 2 管 4 座，平均 $0.5$，最便宜，先选它。剩下 A 和 B 没人管：
+在 A 设站花 5 能一次管两座，平均 $2.5$；在 C 或 D 设站花 3 只能多管一座，平均 3。于是选 A，合计 7。
+%@ [f"合计 {modeling.greedy_cover(tables.site_reach(), SITE_FEE)[0]}", f"只要 {modeling.cover(tables.site_reach(), SITE_FEE)[0]:.0f}"]
+可是图~\ref{fig:site-cover} 右边的 C 和 D 只要 6，也管到了所有城市。
+
+\begin{bookfigure}{fig:site-cover}{维修站的两种选法：贪心先被便宜的 F 吸引，再补上较贵的 A，反而多花}{两张六城网：左边 A、F 设站，右边 C、D 设站}
+\begin{tikzpicture}[x=6.6mm,y=6.6mm,site/.style={city,fill=datacolor!18,draw=datacolor,line width=1.6pt}]
+\begin{scope}
+\netcoords\netfibers\netnodes
+\node[site] at (A) {A};\node[site] at (F) {F};
+\node[font=\footnotesize] at (4,-1.1) {贪心：F、A，$2+5=7$};
+\end{scope}
+\begin{scope}[xshift=78mm]
+\netcoords\netfibers\netnodes
+\node[site] at (C) {C};\node[site] at (D) {D};
+\node[font=\footnotesize] at (4,-1.1) {最优：C、D，$3+3=6$};
+\end{scope}
+\end{tikzpicture}
+\end{bookfigure}
+
+怎样证明 6 最优？照旧给要求标价。每座城市 $j$ 出价 $p_j$，请人来管它；
+只要每个站能收到的出价合计都不超过它的开办费，出价总和就是下界：
+任何可行方案里，每座城市都至少被一座开着的站管到，所以总费用不低于出价总和。
+%@ f"合计 ${tables.f(modeling.cover(tables.site_reach(), SITE_FEE, True)[0])}$"
+取 $p_A=p_B=2.5$，$p_F=0.5$，其余为 0，合计 $5.5$，逐站核对：
+\[
+\begin{array}{c|cccccc}
+\text{站}&A&B&C&D&E&F\\\hline
+\text{收到的出价}&5&5&3&3&3&0.5\\
+\text{开办费}&5&6&3&3&4&2
+\end{array}
+\]
+费用都是整数，所以至少要 6。C、D 正好 6，最优。
+$5.5$ 就是线性松弛的最优值，此时 A、C、D 各开半座。
+
+\begin{proofbox}[title={{\symboliconfont ★} 选读：贪心最多差多少？}]
+贪心虽然不保证最优，却有一个保证：费用不超过最优的 $H(k)=1+\frac12+\dots+\frac1k$ 倍，$k$ 是一座站最多能管几座城市。
+本例 $k=5$，$H(5)\approx2.28$。
+
+理由是一笔账。贪心选中一座站时，把开办费平摊给新管到的城市。
+任取一座站 $S$，它能管 $k$ 座城市，按被管到的先后倒着编号：最后一座编号 1，第一座编号 $k$。
+轮到编号 $r$ 的城市时，$S$ 至少还有 $r$ 座没管到，选 $S$ 的平均价不超过 $f_S/r$；贪心选的是平均价最低的，所以这座城市分到的钱不超过 $f_S/r$。
+加起来，$S$ 管得到的城市一共分到不超过 $H(k)f_S$。
+最优方案里的站管到了所有城市，把上式对这些站相加，左边不小于贪心的总费用，右边是 $H(k)$ 乘以最优费用。
+\end{proofbox}
+
+带有这种倍数保证的算法叫\term{approximation}{近似算法}。保证说的是最坏情形，实际往往好得多。
+下面三张随机网络各有 100 座城市，每座城市 30 以内要有一座站，开办费都是 1：
+\begin{booktable}
+\input{generated/tab-cover-nets}
+\end{booktable}
+贪心多开了一到三座。线性松弛恰好等于最优值，求解器几乎不用分支。
+
+\codefile{greedycover}{集合覆盖的贪心：每次选平均最便宜的一座站}
+
+\subsection{“如果要用它，就得先开它”：选址}
+
+现在距离也要花钱。每座站的开办费都是 10，每座城市由一座站负责，费用等于两者的距离。
+多开几座，跑得近；少开几座，省开办费。这叫\term{facility}{设施选址}问题。
+
+再加一组变量：$x_{ij}=1$ 表示城市 $j$ 归站 $i$ 管。
+\[
+\min\ 10\sum_iy_i+\sum_{i,j}d_{ij}x_{ij},\qquad \sum_ix_{ij}=1\ \text{（每座城市有人管）}.
+\]
+还差一句“\textbf{如果} $j$ 归 $i$ 管，\textbf{那么} $i$ 必须开”。它有两种写法：
+\[
+\text{分写：}\ x_{ij}\le y_i\ \text{（每个 }i,j\text{ 一条，36 条）},\qquad\qquad
+\text{合写：}\ \sum_jx_{ij}\le6y_i\ \text{（每个 }i\text{ 一条，6 条）}.
+\]
+$y_i=0$ 时，两种写法都逼着 $x_{ij}=0$；$y_i=1$ 时，两种写法都不起作用。对 0 和 1 来说，它们一模一样。线性松弛却差得很远：
+\begin{booktable}
+\input{generated/tab-facility}
+\end{booktable}
+合写时，每座城市都自己管自己，$x_{ii}=1$，只需要 $y_i=\frac16$；六个六分之一座站一共花 10，距离是 0。这样的“方案”毫无意义，界也就毫无用处。
+分写要求 $y_i\ge x_{ii}$，自己管自己就得整座开，漏洞堵上了。
+%@ (lambda r: f"{'、'.join(v for v,y in r[1].items() if y>.5)} 两座站，$20+16={r[0]:.0f}$")(modeling.facility(closure(L)[0],10))
+最优方案是开 A、F 两座站，$20+16=36$，分写的松弛直接给出这个数。
+
+\begin{idea}
+条件“如果……就……”拆得越细，松弛越紧。
+约束多了几倍，解得反而更快，因为省下的是成片的分支。这是整数规划与线性规划最不一样的地方：\textbf{线性规划比谁的式子少，整数规划比谁的界紧。}
+\end{idea}
+
+\codefile{facility}{选址的两种写法：分写与合写}
+
+\subsection{常用的句子怎样写}
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{60mm}X@{}}
+\toprule
+要说的话 & 写法（$a,b,c,y,z$ 都是 0-1 变量）\\\midrule
+$a,b,c$ 至少选一个；至多选一个 & $a+b+c\ge1$；\quad $a+b+c\le1$\\
+选了 $a$ 就必须选 $b$ & $a\le b$\\
+选了 $a$ 就不能选 $b$ & $a+b\le1$\\
+$c$ 表示“$a,b$ 都选了” & $c\le a,\ c\le b,\ c\ge a+b-1$\\
+$c$ 表示“$a,b$ 至少选了一个” & $c\ge a,\ c\ge b,\ c\le a+b$\\
+数量 $x$ 要么是 0，要么在 $l$ 与 $u$ 之间 & $l\,y\le x\le u\,y$\\
+若干条规则里至少满足 $k$ 条 & 每条配一个 $z$，$z=0$ 时用大 M 放松，$\sum z\ge k$\\
+让最大的一项尽量小 & $\min t$，$t\ge$ 每一项\\
+让 $|x|$ 尽量小 & $\min t$，$t\ge x,\ t\ge-x$\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+最后两行不需要 0-1 变量，线性规划就能写。
+
+写完一句话，怎样知道没有写错？\textbf{把 0 和 1 全部代进去}，看留下来的组合是不是正好是想要的。
+以“$c$ 表示 $a,b$ 都选了”为例：
+%@ "其余四种都被挡住" if [(a,b,c) for a in (0,1) for b in (0,1) for c in (0,1) if c<=a and c<=b and c>=a+b-1]==[(0,0,0),(0,1,0),(1,0,0),(1,1,1)] else "错"
+八种组合里留下 $(0,0,0),(0,1,0),(1,0,0),(1,1,1)$，其余四种都被挡住，正是“都选了才算”。
+若漏写 $c\ge a+b-1$，$(1,1,0)$ 也会留下：两个都选了，$c$ 却可以装作不知道。
+
+\subsection{“要么……要么……”：两条业务抢频隙}
+
+一根光纤有 8 格频隙，编号 0 到 7。业务甲要连续 3 格，业务乙要连续 2 格，起点分别是 $s_1,s_2$。
+两段不能重叠，也就是\textbf{要么}甲在乙前面，\textbf{要么}乙在甲前面：
+\[
+s_1+3\le s_2\qquad\text{或者}\qquad s_2+2\le s_1.
+\]
+线性规划不认识“或者”。加一个开关 $z$，让它决定哪一条生效：
+\[
+s_1+3\le s_2+M(1-z),\qquad s_2+2\le s_1+Mz.
+\]
+$z=1$ 时第一条照旧，第二条右边多了 $M$，等于没有；$z=0$ 时反过来。
+$M$ 取多大？甲的起点最大是 5，乙的起点最小是 0，$s_1+3-s_2$ 不会超过 8，所以 $M=8$ 就够，也不能再小。
+
+可是取 $z=\frac12$，两条约束都多出 4 格的余地，甲乙叠在一起也能通过。
+\textbf{“或者”是最贵的一句话}：它的松弛几乎什么都没说，求解器只能靠分支去试。
+
+另一种写法不用 $M$：让 $u_{dk}=1$ 表示业务 $d$ 从第 $k$ 格开始，每条业务恰好选一个起点，每一格至多被一条业务盖住。
+变量从 3 个变成 $6+7=13$ 个，但每条约束都是“至少”或“至多”，没有“或者”，松弛紧得多。
+光网络部分的模型就采用这种写法：一种（路，波长）组合一个变量。
+
+\subsection{越买越便宜，要开关；越买越贵，不用}
+
+租波长，前 4 条每条 5，从第 5 条起每条 3。租 6 条要 $4\times5+2\times3=26$。这种由几段直线拼成的费用叫\textbf{分段线性}。
+把数量拆成 $u_1\le4$ 和 $u_2$ 两段，费用写成 $5u_1+3u_2$，求最小时会出什么事？
+线性规划会直接租 6 条便宜的，花 18：它跳过了前 4 条贵的。
+必须加开关 $z$，说清“第一段没满，就不能用第二段”：
+\[
+u_1\ge4z,\qquad u_2\le M z.
+\]
+
+换成越买越贵，前 4 条每条 3，之后每条 5，同样拆成两段，费用 $3u_1+5u_2$，求最小时自然先用便宜的那一段，不需要任何开关。
+费用曲线越来越陡，叫作\textbf{凸}的，线性规划自己就会排好次序；曲线越来越平，就非用 0-1 变量不可。
+\chapref{nonlinear-programming}会看到，“凸不凸”也正是非线性问题好不好解的分界线。
+
+\subsection{动手之前，先比写法}
+
+\begin{itemize}
+\item \textbf{能分写，就不要合写。}多几条约束，换来紧得多的界。
+\item \textbf{$M$ 取真实的上限。}能用数据算出来的，就不要随手写一百万。
+\item \textbf{“或者”太多时，换一种变量。}把一种完整的选择当作一个变量，例如“从第 $k$ 格开始”“走这条路、用这个波长”。变量多到写不下，还有列生成可用（\chapref{column-generation}）。
+\item \textbf{留意对称。}几个完全相同的对象互换编号，方案其实没变，求解器却要一一排除，\chapref{rwa-rsa-problem}会遇到。
+\end{itemize}
+判断写法好坏有一个简单的实验：先只解线性松弛，再与手里的可行解比较。
+松弛差得离谱，就先改写法，不要急着让求解器跑一夜。
+
+\chapterchecks{binary-modeling}
+
+\par\smallskip
+写法已经尽量紧了，松弛仍然给出小数怎么办？下一章在不碰任何整数点的前提下，把那块多余的小数角一刀一刀削掉。

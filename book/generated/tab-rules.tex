@@ -1,0 +1,10 @@
+% 由 scripts/build_generated.py 生成，请改 scripts/ 下的来源。
+{\setlength{\tabcolsep}{6pt}\begin{tabular}{@{}lcrrr@{}}
+\toprule
+规则 & 次序 & 完成时刻之和 & 乘上权重再求和 & 最多迟几小时\\\midrule
+按到达次序 & 甲乙丙丁 & 37 & 112 & 1\\
+用时短的先做 & 乙丁甲丙 & \textbf{31} & 111 & 4\\
+用时除以权重，小的先做 & 丙丁乙甲 & 41 & \textbf{80} & 9\\
+期限早的先做 & 甲丙乙丁 & 41 & 106 & \textbf{0}\\
+\bottomrule
+\end{tabular}}

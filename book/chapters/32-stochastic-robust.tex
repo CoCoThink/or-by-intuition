@@ -1,0 +1,129 @@
+\chapterrule
+\section{随机规划与鲁棒优化：结果未知时，怎样留有余地？}
+\label{ch:stochastic-robust}
+
+明天有一场活动，要从 A 送出 4 条光路，可是还不知道去 D 还是去 E，两种可能各一半。
+今天就要预订各段光纤的波长，每条的价钱是六城网的费用。明天不够用，每少送一条赔 10。
+
+最常见的做法是取平均：D、E 各 2 条，照着这个数算出最省的方案。听起来稳妥，结果却很糟。
+
+\subsection{照平均数做计划，会两头落空}
+
+去 D 最便宜的路是 A–C–D，每条 $1+4=5$；去 E 是 A–C–E，每条 $1+2=3$。把几种做法放在一起，算一算两种情形平均下来要花多少：
+\begin{booktable}
+\input{generated/tab-reserve}
+\end{booktable}
+“各 2 条”的预订费只有 16，可是无论活动在哪里，都有 2 条送不到，平均总费用 36。
+两种情形各备一套，什么都送得到，花 28。最好的方案只要 26，它预订了
+%@ (lambda v: f"最好的方案只要 {tables.f(v)}")(round(uncertain.reserve(C,COST,tables.SURPRISE,10)[0],6))
+A–C 4 条、C–D 2 条、C–E 2 条、D–F 2 条、E–F 2 条。
+活动在 D：2 条直接走 C–D，另外 2 条绕 C–E–F–D；活动在 E：反过来绕 C–D–F–E。
+
+这个方案有意思的地方在于：\textbf{不论活动在哪里，它都不是最好的}。去 D 时，全走 A–C–D 更便宜；去 E 时，全走 A–C–E 更便宜。
+它好在两边都过得去。只盯着任何一种情形，或者只盯着平均数，都想不出它来。
+\rerun{reserve}
+
+\subsection{把“以后”也写进模型}
+
+决定分成两批。今天定的叫\textbf{第一阶段}：每根光纤预订 $x_e$ 条，不论以后怎样，只能有一份。
+明天定的叫\textbf{第二阶段}：看到情形 $s$ 以后，流量怎样走，哪些送不到，每种情形各有一套。这叫\term{two-stage}{两阶段随机规划}：
+\[
+\min\ \underbrace{\sum_ec_ex_e}_{\text{今天付的}}+\underbrace{\sum_sp_s\,(\text{情形 }s\text{ 下补救要付的})}_{\text{明天平均要付的}},\qquad
+\text{情形 }s\text{ 下每根光纤的流量}\le x_e.
+\]
+情形只有几种时，全部写进一个线性规划就行。两套流量变量各管各的，唯一的联系是共用同一份 $x_e$。
+
+\codefile{twostage}{两阶段随机规划：每种情形一套流量，共用一份预订}
+
+知道活动地点再订，平均只要
+%@ f"$26-16={26-sum(q*uncertain.reserve(C,COST,[(1,n)],10)[0] for q,n in tables.SURPRISE):.0f}$"
+16，所以完全信息的价值（\chapref{decision-analysis}）是 $26-16=10$。
+另一个数同样有用：照平均数做要 36，认真考虑两种情形要 26，差 10，这是\textbf{随机规划的价值}。
+若这个差很小，说明平均数够用，不必费事。
+
+\subsection{情形太多时，一刀一刀地逼近}
+
+再看上一章的问题：现在每条 3，临时加租每条 5，需求是 2、4、6 的概率是 $0.3,0.5,0.2$。预订 $x$ 条后，明天平均要付的补租费是
+\[
+Q(x)=5\,\big[0.3\max\{0,2-x\}+0.5\max\{0,4-x\}+0.2\max\{0,6-x\}\big].
+\]
+它是一条越来越平的折线，每个需求处有一个折点。$3x+Q(x)$ 在哪里最低？每多订一条，今天多付 3，明天平均少付 5 乘以“需求大于 $x$ 的概率”。
+只要这个概率高于 $\frac35$，就值得再订。需求大于 2 的概率是 $0.7$，大于 4 的是 $0.2$，所以订到 4 为止。
+
+情形成千上万时，$Q(x)$ 写不出来，可是\textbf{给定一个 $x$，算出 $Q(x)$ 和那里的斜率并不难}：每种情形单独算，再取平均。
+有了斜率就能画切线，凸函数总在切线上方。于是可以像割平面那样，用切线一刀一刀把它逼出来：
+\begin{enumerate}
+\item 用变量 $\theta$ 代替 $Q(x)$，起初只知道 $\theta\ge0$；
+\item 解这个小问题，得到 $x$ 和一个下界；
+\item 在这个 $x$ 处算出真正的 $Q(x)$，得到上界，再加一条切线 $\theta\ge$ 截距 $+$ 斜率 $\times x$；
+\item 上下界还有差距，就回到第 2 步。
+\end{enumerate}
+\begin{booktable}
+\input{generated/tab-lshaped}
+\end{booktable}
+\rerun{lshaped}
+
+\begin{bookfigure}{fig:lshaped}{实线是总费用 $3x+Q(x)$，虚线是三条切线加上 $3x$；切线越多越贴近实线}{总费用折线与三条切线，最低点 (4,14)}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=116mm,height=62mm,xmin=0,xmax=7,ymin=8,ymax=21,xlabel={预订几条 $x$},ylabel={平均总费用},xtick={0,...,6},ytick={10,14,18}]
+\addplot[datacolor,line width=1.6pt] coordinates {(0,19)(2,15)(4,14)(6,18)(6.8,20.4)};
+\addplot[blue,dashed,thick,domain=0:5.4] {19-2*x} node[pos=.93,left,font=\footnotesize]{第 1 刀};
+\addplot[blue,dashed,thick,domain=0:6.8] {16-.5*x} node[pos=.97,above,font=\footnotesize]{第 2 刀};
+\addplot[blue,dashed,thick,domain=1.2:6.8] {6+2*x} node[pos=.05,right,font=\footnotesize]{第 3 刀};
+\addplot[only marks,mark=*,mark size=2pt,ink] coordinates {(0,19)(3.8,14.1)(4.571,15.143)(4,14)};
+\node[anchor=north,font=\footnotesize] at (axis cs:4,13.6) {$(4,14)$};
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+四轮以后上下界都是 14，订 4 条。这叫 \term{lshaped}{L 形切割法}，也是 \textbf{Benders 分解}的一种：主问题只管 $x$，每种情形各自算自己的账，只把切线报上来。
+各情形互不相干，可以分给许多台机器同时算。
+
+\codefile{lshaped}{用切线逼近以后的平均费用}
+
+\subsection{连概率也没有时：防住最坏的几件事}
+
+%@ "，".join(f"{a}–{b} {w}" for (a,b),w in sorted(DETOUR.items()))
+检修季里，每段光缆都可能要多绕一段，绕多少有上限：A–B 1，A–C 2，B–D 1，B–E 5，C–D 3，C–E 2，D–F 1，E–F 2。谁会出事、概率多大，都不知道。
+
+假设每一段都同时出事，太悲观；假设谁也不出事，太乐观。\term{robust}{鲁棒优化}取中间：\textbf{最多有 $\Gamma$ 段同时变坏，在最坏的情况下仍要尽量短}。
+\begin{booktable}
+\input{generated/tab-robust}
+\end{booktable}
+每列最小的数用粗体标出。平时 A–B–E–F 最短，可是只要防一段出事，就该改走 A–B–D–F：B–E 一出事就多 5，而 A–B–D–F 上每段最多多 1。
+代价是平时多走 1，换来最坏情况少走 $17-14=3$。\textbf{$\Gamma$ 就是花多少钱买多少安心的旋钮}：一档一档拧上去，把每一档的代价列出来，让人来选。
+\rerun{robust}
+
+不能枚举所有的路时怎么算？设想给每一段的意外都买保险：一份保险不论保哪一段都收 $\theta$ 元，最多 $\Gamma$ 段出事，所以总共准备 $\Gamma\theta$；
+哪一段的意外超过 $\theta$，超出的部分自己先垫上，算进这一段的长度。
+$\theta$ 定下来以后，就是一次普通的最短路；而最好的 $\theta$ 一定是 0，或者等于某一段的意外量，逐个试一遍就行。
+\begin{equation}
+\text{最坏的 }\Gamma\text{ 段之和}=\min_{\theta\ge0}\Big[\Gamma\theta+\sum_{e}\max\{0,\,\text{意外}_e-\theta\}\Big].
+\label{eq:robust}
+\end{equation}
+
+\codefile{robustpath}{鲁棒最短路：枚举一份保险的价钱，每次一个最短路}
+
+\subsection{该用哪一种？}
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{33mm}p{45mm}X@{}}
+\toprule
+做法 & 需要知道什么 & 适合什么\\\midrule
+两阶段随机规划 & 各种情形和概率 & 反复发生，看平均花费\\
+鲁棒优化 & 每个数的变动范围，最多几个同时变坏 & 没有历史数据，或者出一次事就承受不起\\
+按概率留余量 & 需求的分布 & 只要求“$95\%$ 的日子够用”，把约束写成分位数\\
+先按平均数做，再查灵敏度 & 几乎不用额外信息 & 数据只会小幅波动\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+情形从哪里来？常用的办法是从历史或分布里随机抽几百个，每个概率相同，再当作全部情形来解，叫\textbf{样本平均近似}。
+要另抽一批没用过的情形检验方案，否则它可能只是对那几百个情形特别好。
+
+\begin{warningbox}
+随机规划和鲁棒优化都不能弥补错误的情形。若清单里根本没有“一根光缆连同备份一起断掉”，任何模型都不会为它做准备。
+列情形时，请熟悉现场的人一起来列。
+\end{warningbox}
+
+\chapterchecks{stochastic-robust}

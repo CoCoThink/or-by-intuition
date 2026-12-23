@@ -1,15 +1,23 @@
 \section{来源与说明}\label{app:sources}
 正文、图、例题和代码为本书独立编写。下面列出各章方法的原始文献，供深入阅读。
-论文的作者、标题、卷期和页码于 2026 年 12 月 21 日至 22 日与 Crossref 书目数据核对；专著未经同样的核对，单独注明。
+论文的作者、标题、卷期和页码于 2026 年 12 月 21 日至 23 日与 Crossref 书目数据核对；专著和少数查不到的早期文献未经同样的核对，单独注明。
 
 \newcommand{\src}[2]{\item #1\ \href{https://doi.org/#2}{\nolinkurl{doi:#2}}}
 \begingroup\small\setlist[itemize]{itemsep=2pt,topsep=2pt}
 
 \subsection*{建模、对偶与整数规划}
 \begin{itemize}
+\src{G. B. Dantzig. Reminiscences about the origins of linear programming. \textit{Operations Research Letters} 1(2):43–48, 1982. 单纯形法的由来，作者自述。}{10.1016/0167-6377(82)90043-8}
+\src{C. E. Lemke. The dual method of solving the linear programming problem. \textit{Naval Research Logistics Quarterly} 1(1):36–47, 1954. 对偶单纯形法。}{10.1002/nav.3800010107}
+\src{R. G. Bland. New Finite Pivoting Rules for the Simplex Method. \textit{Mathematics of Operations Research} 2(2):103–107, 1977. 防止原地打转的选法。}{10.1287/moor.2.2.103}
+\item V. Klee, G. J. Minty. How good is the simplex algorithm? 收入 \textit{Inequalities III}, Academic Press, 1972. 最坏情况的例子。（未与书目数据库核对）
 \src{A. H. Land, A. G. Doig. An Automatic Method of Solving Discrete Programming Problems. \textit{Econometrica} 28(3), 1960. 分支定界。}{10.2307/1910129}
 \src{G. B. Dantzig, P. Wolfe. Decomposition Principle for Linear Programs. \textit{Operations Research} 8(1):101–111, 1960. 列生成的来源之一。}{10.1287/opre.8.1.101}
 \src{C. Barnhart et al. Branch-and-Price: Column Generation for Solving Huge Integer Programs. \textit{Operations Research} 46(3):316–329, 1998.}{10.1287/opre.46.3.316}
+\src{R. E. Gomory. Outline of an algorithm for integer solutions to linear programs. \textit{Bulletin of the AMS} 64(5):275–278, 1958. 割平面。}{10.1090/S0002-9904-1958-10224-4}
+\src{G. Dantzig, R. Fulkerson, S. Johnson. Solution of a Large-Scale Traveling-Salesman Problem. \textit{Journal of the Operations Research Society of America} 2(4):393–410, 1954. 断圈约束，边解边加。}{10.1287/opre.2.4.393}
+\src{M. Padberg, G. Rinaldi. A Branch-and-Cut Algorithm for the Resolution of Large-Scale Symmetric Traveling Salesman Problems. \textit{SIAM Review} 33(1):60–100, 1991. 分支割平面。}{10.1137/1033004}
+\src{V. Chvátal. A Greedy Heuristic for the Set-Covering Problem. \textit{Mathematics of Operations Research} 4(3):233–235, 1979. 贪心覆盖的保证。}{10.1287/moor.4.3.233}
 \end{itemize}
 
 \subsection*{最短路与堆}
@@ -22,7 +30,24 @@
 \src{M. L. Fredman, R. E. Tarjan. Fibonacci heaps and their uses in improved network optimization algorithms. \textit{Journal of the ACM} 34(3):596–615, 1987.}{10.1145/28869.28874}
 \src{M. L. Fredman, R. Sedgewick, D. D. Sleator, R. E. Tarjan. The pairing heap: A new form of self-adjusting heap. \textit{Algorithmica} 1:111–129, 1986.}{10.1007/BF01840439}
 \src{D. H. Larkin, S. Sen, R. E. Tarjan. A Back-to-Basics Empirical Study of Priority Queues. \textit{ALENEX}, 61–72, 2014. 多种堆的实测比较，预印本见 \href{https://arxiv.org/abs/1403.0252}{arXiv:1403.0252}。}{10.1137/1.9781611973198.7}
+\end{itemize}
+
+\subsection*{网络、计划与动态规划}
+\begin{itemize}
+\src{J. B. Kruskal. On the shortest spanning subtree of a graph and the traveling salesman problem. \textit{Proceedings of the AMS} 7(1):48–50, 1956.}{10.1090/S0002-9939-1956-0078686-7}
+\src{R. C. Prim. Shortest Connection Networks And Some Generalizations. \textit{Bell System Technical Journal} 36(6):1389–1401, 1957.}{10.1002/j.1538-7305.1957.tb01515.x}
 \src{R. E. Tarjan. Efficiency of a Good But Not Linear Set Union Algorithm. \textit{Journal of the ACM} 22(2):215–225, 1975. 并查集。}{10.1145/321879.321884}
+\src{L. R. Ford, D. R. Fulkerson. Maximal Flow Through a Network. \textit{Canadian Journal of Mathematics} 8:399–404, 1956.}{10.4153/CJM-1956-045-5}
+\src{J. Edmonds, R. M. Karp. Theoretical Improvements in Algorithmic Efficiency for Network Flow Problems. \textit{Journal of the ACM} 19(2):248–264, 1972. 选最短的增广路，次数有上限。}{10.1145/321694.321699}
+\src{F. L. Hitchcock. The Distribution of a Product from Several Sources to Numerous Localities. \textit{Journal of Mathematics and Physics} 20:224–230, 1941. 运输问题。}{10.1002/sapm1941201224}
+\src{H. W. Kuhn. The Hungarian method for the assignment problem. \textit{Naval Research Logistics Quarterly} 2(1–2):83–97, 1955.}{10.1002/nav.3800020109}
+\item 管梅谷. 奇偶点图上作业法. 《数学学报》, 1960. 中国邮递员问题。（未与书目数据库核对）
+\src{J. E. Kelley, M. R. Walker. Critical-path planning and scheduling. \textit{Eastern Joint IRE-AIEE-ACM Computer Conference}, 160–173, 1959. 关键路径与赶工。}{10.1145/1460299.1460318}
+\src{D. G. Malcolm, J. H. Roseboom, C. E. Clark, W. Fazar. Application of a Technique for Research and Development Program Evaluation. \textit{Operations Research} 7(5):646–669, 1959. PERT。}{10.1287/opre.7.5.646}
+\src{S. M. Johnson. Optimal two- and three-stage production schedules with setup times included. \textit{Naval Research Logistics Quarterly} 1(1):61–68, 1954.}{10.1002/nav.3800010110}
+\src{W. E. Smith. Various optimizers for single-stage production. \textit{Naval Research Logistics Quarterly} 3(1–2):59–66, 1956. 单机排序的规则。}{10.1002/nav.3800030106}
+\src{R. L. Graham. Bounds on Multiprocessing Timing Anomalies. \textit{SIAM Journal on Applied Mathematics} 17(2):416–429, 1969. 先长后短的保证。}{10.1137/0117039}
+\src{R. Bellman. The theory of dynamic programming. \textit{Bulletin of the AMS} 60(6):503–515, 1954.}{10.1090/S0002-9904-1954-09848-8}
 \end{itemize}
 
 \subsection*{带约束的路由}
@@ -49,6 +74,35 @@
 \src{P. Shaw. Using Constraint Programming and Local Search Methods to Solve Vehicle Routing Problems. \textit{CP'98}, LNCS:417–431, 1998. 大邻域搜索。}{10.1007/3-540-49481-2_30}
 \src{S. Ropke, D. Pisinger. An Adaptive Large Neighborhood Search Heuristic for the Pickup and Delivery Problem with Time Windows. \textit{Transportation Science} 40(4):455–472, 2006.}{10.1287/trsc.1050.0135}
 \src{K. Deb, A. Pratap, S. Agarwal, T. Meyarivan. A fast and elitist multiobjective genetic algorithm: NSGA-II. \textit{IEEE Trans. Evolutionary Computation} 6(2):182–197, 2002.}{10.1109/4235.996017}
+\src{A. Charnes, W. W. Cooper, R. O. Ferguson. Optimal Estimation of Executive Compensation by Linear Programming. \textit{Management Science} 1(2):138–151, 1955. 目标规划的源头。}{10.1287/mnsc.1.2.138}
+\end{itemize}
+
+\subsection*{非线性、不确定与博弈}
+\begin{itemize}
+\src{H. W. Kuhn, A. W. Tucker. Nonlinear Programming. \textit{Proceedings of the Second Berkeley Symposium}, 481–492, 1951. KKT 条件。}{10.1525/9780520411586-036}
+\src{M. Frank, P. Wolfe. An algorithm for quadratic programming. \textit{Naval Research Logistics Quarterly} 3(1–2):95–110, 1956.}{10.1002/nav.3800030109}
+\src{N. Karmarkar. A new polynomial-time algorithm for linear programming. \textit{Combinatorica} 4(4):373–395, 1984. 内点法。}{10.1007/BF02579150}
+\src{T. L. Saaty. A scaling method for priorities in hierarchical structures. \textit{Journal of Mathematical Psychology} 15(3):234–281, 1977. 层次分析法。}{10.1016/0022-2496(77)90033-5}
+\src{G. B. Dantzig. Linear Programming under Uncertainty. \textit{Management Science} 1(3–4):197–206, 1955. 两阶段模型。}{10.1287/mnsc.1.3-4.197}
+\src{J. F. Benders. Partitioning procedures for solving mixed-variables programming problems. \textit{Numerische Mathematik} 4:238–252, 1962.}{10.1007/BF01386316}
+\src{R. M. Van Slyke, R. Wets. L-Shaped Linear Programs with Applications to Optimal Control and Stochastic Programming. \textit{SIAM Journal on Applied Mathematics} 17(4):638–663, 1969.}{10.1137/0117061}
+\src{D. Bertsimas, M. Sim. Robust discrete optimization and network flows. \textit{Mathematical Programming} 98:49–71, 2003. 鲁棒最短路。}{10.1007/s10107-003-0396-4}
+\src{D. Bertsimas, M. Sim. The Price of Robustness. \textit{Operations Research} 52(1):35–53, 2004.}{10.1287/opre.1030.0065}
+\src{F. W. Harris. How Many Parts to Make at Once. \textit{Operations Research} 38(6):947–950, 1990. 1913 年文章的重印，经济订货批量。}{10.1287/opre.38.6.947}
+\src{H. M. Wagner, T. M. Whitin. Dynamic Version of the Economic Lot Size Model. \textit{Management Science} 5(1):89–96, 1958.}{10.1287/mnsc.5.1.89}
+\src{K. J. Arrow, T. Harris, J. Marschak. Optimal Inventory Policy. \textit{Econometrica} 19(3), 1951. 需求不确定时的库存。}{10.2307/1906813}
+\item A. K. Erlang. Solution of some problems in the theory of probabilities of significance in automatic telephone exchanges, 1917. Erlang B 公式。（未与书目数据库核对）
+\src{J. D. C. Little. A Proof for the Queuing Formula: $L=\lambda W$. \textit{Operations Research} 9(3):383–387, 1961.}{10.1287/opre.9.3.383}
+\src{F. P. Kelly. Blocking probabilities in large circuit-switched networks. \textit{Advances in Applied Probability} 18(2):473–505, 1986. 逐根链路套用 Erlang 公式的依据。}{10.2307/1427309}
+\src{R. Bellman. A Markovian Decision Process. \textit{Journal of Mathematics and Mechanics} 6(4):679–684, 1957.}{10.1512/iumj.1957.6.56038}
+\item R. A. Howard. \textit{Dynamic Programming and Markov Processes}. MIT Press, 1960. 策略迭代。（专著，未与书目数据库核对）
+\src{B. L. Miller. A Queueing Reward System with Several Customer Classes. \textit{Management Science} 16(3):234–245, 1969. 接不接的预留规则。}{10.1287/mnsc.16.3.234}
+\src{J. von Neumann. Zur Theorie der Gesellschaftsspiele. \textit{Mathematische Annalen} 100:295–320, 1928. 极小极大定理。}{10.1007/BF01448847}
+\src{J. Robinson. An Iterative Method of Solving a Game. \textit{Annals of Mathematics} 54(2), 1951. 虚拟对局的收敛。}{10.2307/1969530}
+\src{J. F. Nash. Equilibrium points in $n$-person games. \textit{Proceedings of the National Academy of Sciences} 36(1):48–49, 1950.}{10.1073/pnas.36.1.48}
+\src{J. G. Wardrop. Some Theoretical Aspects of Road Traffic Research. \textit{Proceedings of the Institution of Civil Engineers} 1(3):325–362, 1952. 各走各的与整体最优。}{10.1680/ipeds.1952.11259}
+\src{D. Braess. Über ein Paradoxon aus der Verkehrsplanung. \textit{Unternehmensforschung} 12:258–268, 1968. 英译见 \href{https://doi.org/10.1287/trsc.1050.0127}{\textit{Transportation Science} 39(4):446–450, 2005}。}{10.1007/BF01918335}
+\src{L. S. Shapley. A Value for $n$-Person Games. 收入 \textit{Contributions to the Theory of Games II}, 307–318, 1953.}{10.1515/9781400881970-018}
 \end{itemize}
 
 \subsection*{光网络}
@@ -72,4 +126,5 @@
 
 \subsection*{关于数据}
 六城网与六条业务由本书设计，目的是让每种算法都能在同一张图上表现出差别，不代表真实网络。
+基站选址、工期、库存、排队、博弈等例子的数据也由本书设计，为的是能用笔算完，不代表真实的价格或概率。
 调制格式的距离上限是示意数值。NSFNET 的拓扑为常见的 14 节点 21 链路版本，长度取整。

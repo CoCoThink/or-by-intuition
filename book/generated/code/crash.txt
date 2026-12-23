@@ -1,0 +1,18 @@
+def crash(tasks, rush, deadline):
+    """rush[j] = (最多压缩几天, 每天多少钱)。返回 (赶工费, 压缩天数)，来不及则为 None。"""
+    J, n = list(tasks), len(tasks)           # 变量：n 个开始时间，再加 n 个压缩天数
+    start = {j: k for k, j in enumerate(J)}
+    cut = {j: n + k for k, j in enumerate(J)}
+    A, b = [], []
+
+    def rule(terms, right):                  # 添一条约束：Σ 系数 × 变量 <= right
+        A.append([terms.get(k, 0) for k in range(2 * n)])
+        b.append(right)
+
+    for k, (d, before) in tasks.items():
+        rule({start[k]: 1, cut[k]: -1}, deadline - d)      # 开始 + 天数 − 压缩 <= 期限
+        for i in before:                     # 紧前工序做完才能开始
+            rule({start[i]: 1, cut[i]: -1, start[k]: -1}, -tasks[i][0])
+    box = [(0, None)] * n + [(0, rush[j][0]) for j in J]
+    r = linprog([0] * n + [rush[j][1] for j in J], A_ub=A, b_ub=b, bounds=box)
+    return None if r.status == 2 else (r.fun, {j: r.x[cut[j]] for j in J})

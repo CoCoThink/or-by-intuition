@@ -1,0 +1,14 @@
+def lot_size(need, setup, hold):
+    """逐月需求已知，每次进货付 setup，每件存一月付 hold。返回 (最低费用, 进货方案, 表)。"""
+    n = len(need)
+    best, last = [0] + [inf] * n, [None] * (n + 1)
+    for j in range(1, n + 1):                # best[j]：恰好满足前 j 个月的最低费用
+        for i in range(1, j + 1):            # 最后一次在第 i 月进货，管到第 j 月
+            keep = sum(hold * (k - i) * need[k - 1] for k in range(i, j + 1))
+            if best[i - 1] + setup + keep < best[j]:
+                best[j], last[j] = best[i - 1] + setup + keep, i
+    plan, j = [], n
+    while j:
+        plan.append((last[j], j, sum(need[last[j] - 1:j])))
+        j = last[j] - 1
+    return best[n], plan[::-1], (best, last)

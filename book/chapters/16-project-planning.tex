@@ -1,0 +1,102 @@
+\chapterrule
+\section{项目计划：哪几道工序一天都不能拖？}
+\label{ch:project-planning}
+
+开通一条新光路要做七道工序，有的必须等前面的做完，有的可以同时进行。
+客户问：最快几天能通？拖一天会怎样？加钱能不能提前？
+七道工序加起来要 23 天，可是有些可以并行，答案显然比 23 少。少到多少，由谁决定？
+
+\subsection{顺着推一遍，再倒着推一遍}
+
+\begin{booktable}
+\input{generated/tab-tasks}
+\end{booktable}
+先看“最早开始”。没有紧前工序的从第 0 天开始；其余的要等紧前工序全部做完，取最晚的那个。
+例如 e 要等 b 和 d：b 第 6 天完，d 第 $2+3=5$ 天完，所以 e 最早第 6 天开始。一路推下去，g 第 9 天开始，第 12 天做完。
+%@ f"最快 {schedule.critical_path(TASKS)[0]} 天"
+最快 12 天。
+
+再倒着推“最晚开始”：要在第 12 天完工，每道工序最晚什么时候必须动手？
+g 要 3 天，最晚第 9 天开始；e 必须在 g 之前做完，最晚第 7 天开始；b 必须在 e 之前做完，最晚第 1 天开始。
+有几道紧后工序时，取最早的那个要求。
+
+两者之差叫\textbf{机动时间}，也就是可以拖而不影响完工的天数。机动时间为 0 的有 a、c、f、g，连起来正好从头到尾，叫\term{critical-path}{关键路径}。
+图~\ref{fig:gantt} 把它们画在时间轴上。
+\rerun{tasks}
+
+\begin{bookfigure}{fig:gantt}{实心条是最早的排法，深色的是关键工序；虚线框是可以往后拖的余地}{七道工序的甘特图，关键工序 a、c、f、g 首尾相接到第 12 天}
+\begin{tikzpicture}[x=8.6mm,y=5.6mm,font=\footnotesize,
+ crit/.style={fill=datacolor!75,draw=datacolor},norm/.style={fill=blueback,draw=blue},slack/.style={draw=muted,densely dashed}]
+\foreach \d in {0,2,...,12} \draw[linegray] (\d,.4)--(\d,-7.3) node[below,muted]{\d};
+\foreach \i/\n in {1/a 勘察,2/b 采购,3/c 敷设,4/d 改造,5/e 安装,6/f 熔接,7/g 联调} \node[anchor=east] at (-.2,-\i+.5) {\n};
+\foreach \i/\s/\t/\k in {1/0/2/crit,2/0/6/norm,3/2/7/crit,4/2/5/norm,5/6/8/norm,6/7/9/crit,7/9/12/crit}
+  \draw[\k] (\s,-\i+.78) rectangle (\t,-\i+.22);
+\foreach \i/\s/\t in {2/6/7,4/5/7,5/8/9} \draw[slack] (\s,-\i+.78) rectangle (\t,-\i+.22);
+\node[anchor=north west,muted] at (12.25,-7.3) {天};
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{为什么不可能比 12 天更快？}
+
+关键路径上的四道工序，一道必须等上一道做完，$2+5+2+3=12$。不管别的怎么安排，光这一串就要 12 天。
+任何一串前后相接的工序都给出一个下界，其中最长的一串最紧；而“最早开始”的排法正好在第 12 天做完，与下界碰头。
+\textbf{工期等于最长的一条路}，解和证明又是同时得到的。
+
+求最长路，平常是难题，因为路可以绕圈。工序之间却不可能互相等待，图里没有圈，按先后次序扫一遍就够了，每个箭头只看一次。
+
+\codefile{cpm}{关键路径：顺推最早，倒推最晚}
+
+机动时间要小心使用。b 有 1 天，e 也有 1 天，可是它们在同一串上，\textbf{共用同一天余地}：b 拖了 1 天，e 就一天也不能拖了。
+
+\subsection{提前一天要花多少钱？}
+
+加班可以压缩工期。下面是每道工序最多能压缩几天，每天多花多少钱（万元）：
+\[
+\text{b}：2\text{ 天，每天 }3;\quad \text{c}：2\text{ 天，每天 }4;\quad \text{d}：1\text{ 天，每天 }2;\quad \text{f}：1\text{ 天，每天 }2;\quad \text{g}：1\text{ 天，每天 }6.
+\]
+压缩 b 或 d 起初毫无用处，它们不在关键路径上。该压缩的是关键工序中最便宜的 f：花 2 万，提前到 11 天。
+
+接下来要小心。工期 11 天时，b–e–g 这一串也正好 $6+2+3=11$ 天，关键路径变成了两条。只压缩 c，另一串还是 11 天。
+要么两串各压一天，$3+4=7$；要么压缩它们共用的 g，只要 6。选 g。
+\begin{booktable}
+\input{generated/tab-crash}
+\end{booktable}
+每提前一天都比上一天更贵，因为并列的关键路径越来越多，要同时压缩的工序也越来越多。
+%@ "再也压不下去了" if schedule.crash(TASKS,RUSH,7) is None else "错"
+到 8 天就到头了：a 和 e 不能压缩，其余的都压到了极限，再也压不下去了。
+
+有了这张表，“提前几天最合算”就不用争论。假如每早一天开通能多收 7.5 万元，前三天的赶工费 2、6、7 都合算，第四天要 9 万，不合算，应当 9 天完工。
+手算时一步步找，工序多了，就交给线性规划：变量是每道工序的开始时间和压缩天数，约束是先后次序和期限，目标是赶工费。
+
+\codefile{crash}{赶工：给定期限，用线性规划求最少的赶工费}
+
+\subsection{天数说不准的时候}
+
+采购可能 4 天到货，也可能拖到 10 天。常见的做法叫 \term{pert}{计划评审技术}（PERT）：每道工序估三个数，乐观 $a$、最可能 $m$、悲观 $b$，再用
+\[
+\text{平均天数}=\frac{a+4m+b}6,\qquad \text{方差}=\Big(\frac{b-a}6\Big)^2.
+\]
+b 估成 4、5.5、10，平均是 $(4+22+10)/6=6$ 天。各道工序的平均值都与前面的表相同，所以关键路径上的平均工期还是 12 天，
+%@ f"$\\frac{{{Fraction(sum(schedule.three_point(*GUESS[j])[1] for j in 'acfg')).limit_denominator(100)}}}".replace('/','}{')
+方差是 a、c、f、g 四项之和，等于 $\frac{7}{9}$，标准差约 $0.88$。把总天数近似看成正态分布，就能回答“13 天内完工有多大把握”。
+
+可是这样算出来的把握偏大。拿它与仿真比一比：每次随机抽取七道工序的天数，重算一遍工期，重复两万次。
+\begin{booktable}
+\input{generated/tab-pert}
+\end{booktable}
+公式只盯着 a–c–f–g 这一串。实际上 b 一拖，b–e–g 就可能反超，变成最长的一串。
+\textbf{工期是几条路里最长的那条，几个随机数取最大，平均下来总比各自的平均数大。}
+%@ f"平均工期是 {EXP['plan_simulation'][0][1]:.1f} 天"
+仿真的平均工期是 12.2 天，不是 12 天。平行的分支越多、长度越接近，低估得越厉害。
+
+\codefile{simulateplan}{按三点估计反复抽样，估算按期完工的把握}
+
+\begin{warningbox}
+以上都假定人手和设备不限。若 b 和 c 需要同一个施工队，它们就不能同时做，谁先谁后又成了新的决定。
+这类\textbf{资源受限的项目计划}是 NP 难的，通常用整数规划求小规模，用启发式求大规模。关键路径的长度仍然有用：它是下界。
+\end{warningbox}
+
+\chapterchecks{project-planning}
+
+\par\smallskip
+先后次序固定时，计划是容易的。次序要自己定时会怎样？下一章从最简单的一台机器开始。

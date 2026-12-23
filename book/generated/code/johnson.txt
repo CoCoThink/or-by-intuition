@@ -1,0 +1,16 @@
+def johnson(jobs):
+    """jobs: {任务: (第一道用时, 第二道用时)}。先短进、后短出。"""
+    first = sorted((j for j, (a, b) in jobs.items() if a <= b), key=lambda j: jobs[j][0])
+    last = sorted((j for j, (a, b) in jobs.items() if a > b), key=lambda j: -jobs[j][1])
+    return first + last
+
+def flow_shop(jobs, order):
+    """第二道要等本任务的第一道，也要等上一任务的第二道。返回 (总完工时刻, 甘特图)。"""
+    one = two = 0
+    chart = []
+    for j in order:
+        a, b = jobs[j]
+        start = max(one + a, two)
+        chart.append((j, one, one + a, start, start + b))
+        one, two = one + a, start + b
+    return two, chart

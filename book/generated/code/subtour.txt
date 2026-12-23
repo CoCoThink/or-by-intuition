@@ -1,0 +1,29 @@
+def subtour_bound(D):
+    """巡回的线性松弛：先只要求每座城市连两条边，再逐条补上被违反的断圈约束。
+
+    返回 (下界, 边的取值, 每轮的 (目标值, 新割))。
+    """
+    V = list(D)
+    E = [(a, b) for i, a in enumerate(V) for b in V[i + 1:]]
+    A = lil_matrix((len(V), len(E)))
+    for j, (a, b) in enumerate(E):
+        A[V.index(a), j] = A[V.index(b), j] = 1
+    rules, rows = [LinearConstraint(A.tocsr(), 2, 2)], []
+    while True:
+        r = milp([D[a][b] for a, b in E], constraints=rules, bounds=Bounds(0, 1))
+        x = {e: v for e, v in zip(E, r.x) if v > 1e-7}
+        cap = {v: {} for v in V}
+        for (a, b), v in x.items():
+            cap[a][b] = cap[b][a] = v
+        fresh = set()
+        for t in V[1:]:                      # 起点与每座城市之间，割上至少要有 2
+            total, _, room = max_flow(cap, V[0], t, tiny=1e-7)
+            if total < 2 - 1e-6:
+                fresh.add(frozenset(min_cut(cap, room, V[0], tiny=1e-7)[0]))
+        fresh = sorted(fresh, key=sorted)
+        rows.append((r.fun, fresh))
+        if not fresh:
+            return r.fun, x, rows
+        for S in fresh:
+            cross = [[int((a in S) != (b in S)) for a, b in E]]
+            rules.append(LinearConstraint(cross, 2, np.inf))

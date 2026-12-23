@@ -1,0 +1,10 @@
+def critical_path(tasks):
+    """tasks: {工序: (天数, 紧前工序)}，先做的写在前。返回 (工期, 最早开始, 最晚开始)。"""
+    early, late = {}, {}
+    for j, (_, before) in tasks.items():     # 顺推：等紧前工序全部做完
+        early[j] = max((early[i] + tasks[i][0] for i in before), default=0)
+    total = max(early[j] + d for j, (d, _) in tasks.items())
+    for j in reversed(tasks):                # 倒推：不能耽误任何一道紧后工序
+        after = [late[k] for k, (_, before) in tasks.items() if j in before]
+        late[j] = min(after, default=total) - tasks[j][0]
+    return total, early, late

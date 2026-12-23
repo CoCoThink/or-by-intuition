@@ -1,0 +1,14 @@
+def equilibrium(routes, delay, users):
+    """每人轮流换到对自己最快的路，直到没人想换。delay[e](x)：路段 e 上有 x 人时的用时。"""
+    choice, moved = [0] * users, True
+    while moved:
+        moved = False
+        for k in range(users):
+            others = [routes[c] for i, c in enumerate(choice) if i != k]
+            load = lambda e: 1 + sum(e in q for q in others)           # 我也走 e 时的人数
+            time = lambda r: sum(delay[e](load(e)) for e in routes[r])
+            best = min(range(len(routes)), key=time)
+            if time(best) < time(choice[k]) - 1e-12:
+                choice[k], moved = best, True
+    total = {e: sum(e in routes[c] for c in choice) for e in delay}
+    return choice, [sum(delay[e](total[e]) for e in routes[c]) for c in choice]

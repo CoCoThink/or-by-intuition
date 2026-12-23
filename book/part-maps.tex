@@ -1,21 +1,27 @@
 % 各部分的开篇与收尾。结构见 preamble.tex 中的 \partentry 与 \partexit。
 \newcommand{\thinkmodel}{两种板卡，甲种每块赚 5、乙种每块赚 4，资源有限。算出来“最好”是做 3 块甲、1.5 块乙，赚 21。半块板卡不能卖，那就做 3 块甲、1 块乙，对吗？}
-\newcommand{\partentrymodel}{\partentry{%
+\newcommand{\partentrymodel}{\partentry{model}{%
 序章用一套价格证明了 53 最优。要自己造出这样的证明，先得把问题写成数学式子，再弄清“界”从哪里来。
 }{\thinkmodel}{%
 \item 把一段业务描述写成变量、约束和目标，分清哪些要求必须满足、哪些只是希望。
+\item 手算单纯形法，从最后一张表里读出价格，以及数据变动多少结论才会变。
+\item 用 0-1 变量写出“至少”“如果”“或者”，并挑出松弛更紧的写法。
 \item 对一个最大化或最小化问题给出界，用界和可行解的差距说明解的质量。
 }{%
 \mapchapter{variables-constraints-objective}{变量、约束与目标} & 同一条选路问题，怎样写成可以交给算法的式子？\\
 \mapchapter{linear-programming-duality}{线性规划与对偶} & 资源值多少钱，这个价格怎样变成最优性的证明？\\
+\mapchapter{simplex-method}{单纯形法} & 求解器怎样从一个顶点走到最优，又怎样知道该停？\\
+\mapchapter{sensitivity-analysis}{灵敏度分析} & 数据变了，哪些结论还站得住？\\
 \mapchapter{integer-programming}{整数规划与分支定界} & 不能取小数时，怎样不枚举全部组合就证明最优？\\
+\mapchapter{binary-modeling}{0-1 建模} & “至少”“如果”“或者”怎样写成不等式？\\
+\mapchapter{cutting-planes}{割平面} & 怎样把界收紧，又不碰掉一个整数点？\\
 }}
 \newcommand{\partexitmodel}{\partexit{\thinkmodel}{%
 不对。3 块甲、1 块乙赚 19；4 块甲、0 块乙也放得下，赚 20，而且可以证明 20 就是最优。小数最优解舍掉零头，既可能不可行，也可能不是最好。
 }{有了模型和界，下一部分专心对付最常用的一个子问题：最短路。}}
 
 \newcommand{\thinkpath}{从 A 到 F，导航软件会不会先把去 C 的路也算清楚，再告诉你走 A–B–E–F？有没有办法让它少算一点，又不出错？}
-\newcommand{\partentrypath}{\partentry{%
+\newcommand{\partentrypath}{\partentry{path}{%
 后面的每个算法都会成千上万次地调用最短路。这一部分把它讲透：为什么对，怎样快，怎样多要几条。
 }{\thinkpath}{%
 \item 手算 Dijkstra 和 A*，说清“出堆即定下”依赖什么条件。
@@ -30,10 +36,32 @@
 }}
 \newcommand{\partexitpath}{\partexit{\thinkpath}{%
 Dijkstra 会先定下 C，因为 C 比 E 离 A 更近。A* 用到 F 的直线距离作下界，能看出经 C 至少要 12.32，不如先看别处，于是不展开 C，答案不变。
-}{最短路已经够快。下一部分给它加上备用路径、长度上限、必经城市这些真实要求。}}
+}{一条路已经找得够快。下一部分把眼光放到整张网：连通要多少光缆，一次能送多少，谁先谁后。}}
+
+\newcommand{\thinknetwork}{网上还空着一些波长。先挑一条能走的路开几条光路，再挑下一条，直到从 A 再也走不到 F。这样开出的光路条数一定最多吗？}
+\newcommand{\partentrynetwork}{\partentry{network}{%
+选路只是网络问题里的一种。把全网连起来、在两地之间送得尽量多、把货和人派到位、给工序排先后，
+都有专门的算法，而且都能证明最优。它们也是后面几部分的零件。
+}{\thinknetwork}{%
+\item 手算最小生成树、最大流、运输和指派，并各自拿出一份最优性的证明。
+\item 画出一个项目的关键路径，算出提前几天要花多少钱。
+\item 用“交换相邻两件”判断哪些排序规则最优，哪些只是近似。
+\item 把一个分阶段的问题写成状态和递推，再倒推出方案。
+}{%
+\mapchapter{minimum-spanning-tree}{最小生成树} & 把所有城市连起来，最少要多少光缆？\\
+\mapchapter{max-flow-min-cut}{最大流与最小割} & 两座城市之间最多能同时开几条光路？\\
+\mapchapter{transportation-assignment}{运输与指派} & 谁供给谁，谁去做哪件事，总代价最小？\\
+\mapchapter{project-planning}{项目计划} & 哪几道工序一天都不能拖？\\
+\mapchapter{sequencing}{排序} & 哪件先做，等的时间最少？\\
+\mapchapter{dynamic-programming}{动态规划} & 怎样把一个大决定拆成一串小决定？\\
+}}
+\newcommand{\partexitnetwork}{\partexit{\thinknetwork}{%
+不一定。\chapref{max-flow-min-cut}的例子里，一条接一条地加，加到 5 条就再也走不通，最多却能开 6 条。
+补上“退回”这一步，让后来的光路可以挪动先前的，就一定能开到最多；一组用满的光纤会证明不可能更多。
+}{下一部分回到选路，给最短路加上备用路径、长度上限、必经城市这些真实要求。}}
 
 \newcommand{\thinkexact}{要给 A 到 F 找一条主路和一条备用路，两条不能共用光纤。先取最短路，再在剩下的光纤里取最短路，这样得到的一对总长最小吗？}
-\newcommand{\partentryexact}{\partentry{%
+\newcommand{\partentryexact}{\partentry{exact}{%
 实际的选路要求很少只有“最短”：要备份、要限制长度、要经过指定机房。每加一条约束，原来的贪心就可能失效。
 }{\thinkexact}{%
 \item 为“两条不共用光纤的路”“长度不超过上限”“必须经过若干点”各选一种精确算法，并手算小例子。
@@ -52,7 +80,7 @@ Dijkstra 会先定下 C，因为 C 比 E 离 A 更近。A* 用到 F 的直线距
 }{精确算法要么只能处理小规模，要么只给出界。规模再大，就轮到启发式。}}
 
 \newcommand{\thinkheuristic}{一条巡回路线，任意对调两座相邻的城市都会变长。能断定它已经最短了吗？}
-\newcommand{\partentryheuristic}{\partentry{%
+\newcommand{\partentryheuristic}{\partentry{heuristic}{%
 BHK 处理 14 座城市很轻松，处理 60 座就毫无希望。这时放弃“保证最优”，换来几秒内的好解；上一部分的界用来检查它好到什么程度。
 }{\thinkheuristic}{%
 \item 为一个问题设计邻域，说清它的局部最优从哪里来，再用禁忌表或破坏—修复跳出去。
@@ -66,10 +94,33 @@ BHK 处理 14 座城市很轻松，处理 60 座就毫无希望。这时放弃�
 }}
 \newcommand{\partexitheuristic}{\partexit{\thinkheuristic}{%
 不能。A–B–E–F–D–C 长 29，四种相邻对调都变长，最优却是 27。它只在“相邻对调”这个小邻域里最好；换成 2-opt 邻域，一步就能改进。
+}{到这里，数据都是已知的，费用都按比例增加，也没有人和你对着干。下一部分逐个放下这三个假设。}}
+
+\newcommand{\thinkbeyond}{四辆车从甲地开到乙地，各走各的最快路线。新修了一条不花时间的近道，路上的用时会变短吗？}
+\newcommand{\partentrybeyond}{\partentry{beyond}{%
+前面的模型都假设：代价按比例增加，数据事先知道，只有自己一个人做决定。
+真实的网络越挤越慢，需求说来就来，别人也在为自己选路。这一部分逐个放下三个假设，看前面的工具哪些还能用。
+}{\thinkbeyond}{%
+\item 判断一个非线性问题的局部最优是不是全局最优，用边际代价和切线给出证明。
+\item 给不确定的问题挑一个准则，算出“事先知道”值多少钱、“留有余地”要花多少钱。
+\item 估算库存、排队和拒绝率，再用仿真核对公式的假设。
+\item 写出随时间重复的决定，求出长期最好的规则；对手会应对时，求出不怕被看穿的选法。
+}{%
+\mapchapter{nonlinear-programming}{非线性规划} & 越挤越慢时，流量怎样分？\\
+\mapchapter{decision-analysis}{决策分析} & 不知道明天怎样，今天怎么选？\\
+\mapchapter{stochastic-robust}{随机规划与鲁棒优化} & 先做决定、后知道结果，怎样留有余地？\\
+\mapchapter{inventory}{库存} & 一次订多少，剩多少时再订？\\
+\mapchapter{queueing}{排队} & 波长还没用满，为什么已经有人被拒绝？\\
+\mapchapter{markov-decision}{马尔可夫决策} & 眼前这一单，接还是不接？\\
+\mapchapter{matrix-games}{博弈} & 对手会针对你时，怎样选路？\\
+}}
+\newcommand{\partexitbeyond}{\partexit{\thinkbeyond}{%
+不一定，还可能变长。\chapref{matrix-games}的例子里，每辆车的用时从 7 变成 8：人人都去抢近道，把两头本来就怕挤的路段挤得更慢。
+各走各的最好，拼起来不是整体最好，与序章里网被堵住是同一个道理。
 }{工具备齐了。最后一部分回到序章的六条业务，把它们放到真实规模的网络上。}}
 
 \newcommand{\thinkoptical}{三条光路两两共用某根光纤，但每根光纤上最多只有两条。两个波长够用吗？}
-\newcommand{\partentryoptical}{\partentry{%
+\newcommand{\partentryoptical}{\partentry{optical}{%
 光网络选路把前面的内容合到了一起：最短路和堆是内核，K 短路提供候选，多标签处理长度上限，启发式负责协调，对偶价格给出下界。
 }{\thinkoptical}{%
 \item 写出 RWA 与 RSA 的模型，说清波长一致、频谱连续各带来什么困难。

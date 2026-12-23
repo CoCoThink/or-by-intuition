@@ -1,0 +1,114 @@
+\chapterrule
+\section{马尔可夫决策：眼前这一单，接还是不接？}
+\label{ch:markov-decision}
+
+一根光纤有两个波长，已经占了一个。来了一个便宜的请求，只付 3 元。
+接下来，马上就有收入；可是下一刻若来一个付 10 元的，就没有波长给它了。接，还是不接？
+
+这样的决定每时每刻都在发生，今天怎么选会影响明天剩下什么。
+它与\chapref{dynamic-programming}的不同在于两点：明天有运气的成分，而且没有终点。
+
+\subsection{先看没有选择的时候：明天只取决于今天}
+
+一段旧光缆，好的时候，每天有 $0.1$ 的可能坏掉；坏了以后，每天有 $0.6$ 的可能修好。长期来看，它有几成时间是好的？
+
+每天的状态只有“好”和“坏”，明天怎样只取决于今天，与更早的历史无关。这样的过程叫\term{markov-chain}{马尔可夫链}。
+设长期来看好的比例是 $x$。从好变坏的次数与从坏变好的次数必须相等，否则比例还会继续变：
+\[
+0.1\,x=0.6\,(1-x)\quad\Longrightarrow\quad x=\tfrac67\approx86\%.
+\]
+%@ "\\tfrac67" if abs(mdp.stationary([[.9,.1],[.6,.4]])[0]-6/7)<1e-9 else "错"
+不论第一天是好是坏，过一阵子都会趋近这个比例，它叫\term{stationary}{稳态分布}。
+上一章推导排队公式时用的“升降相等”，就是同一个办法。
+
+\codefile{stationary}{稳态分布：反复往前推，直到比例不再变化}
+
+\subsection{加上选择：状态、行动、收益}
+
+回到那根光纤。每一小步至多发生一件事：
+\begin{itemize}
+\item 以 $0.2$ 的概率来一个贵的请求，付 10 元；
+\item 以 $0.4$ 的概率来一个便宜的请求，付 3 元；
+\item 每个被占用的波长，以 $0.2$ 的概率结束、空出来。
+\end{itemize}
+状态是现在占了几个：0、1 或 2。行动是“现在肯接哪几类”。状态、行动、概率、收益合在一起，叫\term{mdp}{马尔可夫决策过程}（MDP）。
+
+将来没有尽头，收入加起来是无穷大，没法比较。常用的办法是给将来打折：下一步的 1 元，只当作现在的 $0.9$ 元。
+令 $V(n)$ 为从占用 $n$ 个开始、以后一直选得最好，折算到现在一共能得多少。它满足
+\begin{equation}
+V(n)=\max_{\text{肯接哪几类}}\ \sum_{\text{可能发生的事}}\text{概率}\times\big[\text{眼前的收益}+0.9\,V(\text{下一状态})\big].
+\label{eq:mdp}
+\end{equation}
+这与\chapref{dynamic-programming}的式子一模一样，只是多了一个求平均。
+
+\subsection{没有终点，就从一张白纸开始反复算}
+
+以前从终点往回推，现在没有终点。办法是先假定所有的 $V$ 都是 0，代进右边，算出新的 $V$；再代进去，再算。
+第一轮：两个波长都空着时，$0.2\times10+0.4\times3=3.2$；占了一个时也是 $3.2$；全满时什么也接不了，是 0。
+第二轮就开始看得更远了。
+\begin{booktable}
+\input{generated/tab-value}
+\end{booktable}
+每多算一轮，等于多往前看一步，而那一步又多打了一次 $0.9$ 的折扣，影响越来越小，所以一定收敛。
+这叫\term{value-iteration}{值迭代}。数值要两百多轮才算准，\textbf{该怎么选却早早就定了下来}：空着时两类都接，只剩一个波长时，只接贵的。
+\rerun{value}
+
+为什么占了一个时要拒绝便宜的？接下它，眼前得 3 元，却从状态 1 变成状态 2，今后少得
+%@ (lambda V: [f"$0.9\\times(17.34-13.57)={.9*(V[1]-V[2]):.2f}$", f"{.9*(V[0]-V[1]):.2f}"])(mdp.value_iteration(mdp.admission(2,OFFERS,LEAVE),.9)[0])
+$0.9\times(17.34-13.57)=3.39$ 元。$3<3.39$，不值得；贵的付 10 元，当然值得。空着时，占掉第一个波长的代价只有 2.06，两类都该接。
+
+\begin{idea}
+最后一个波长值 $3.39$ 元，出价低于它的就拒绝。
+这个数就是波长的\textbf{影子价格}，与\chapref{linear-programming-duality}的过路费是同一个意思。现在它随占用情况变化：越稀缺，越贵。
+\end{idea}
+
+\codefile{valueiteration}{值迭代}
+\codefile{admission}{接不接的问题：写出每个状态、每种行动会发生什么}
+
+\subsection{长期来看，多收了多少？}
+
+规则定了，就不再有选择，光纤又变成一条马尔可夫链。
+\begin{bookfigure}{fig:admission}{按最优规则运行时的状态变化：占用 1 个时只接贵的，往右的概率从 0.6 降到 0.2}{三个状态 0、1、2 之间的转移概率}
+\begin{tikzpicture}[x=40mm,y=10mm,font=\footnotesize]
+\foreach \n/\s in {0/$\frac2{11}$,1/$\frac6{11}$,2/$\frac3{11}$} \node[city,minimum size=9mm,label={[text=muted]below:占比 \s}] (s\n) at (\n,0) {\n};
+\draw[->,datacolor,line width=1.4pt] (s0) to[bend left=24] node[above]{$0.6$（贵或便宜）} (s1);
+\draw[->,datacolor,line width=1.4pt] (s1) to[bend left=24] node[above]{$0.2$（只接贵的）} (s2);
+\draw[->,blue,dashed,line width=1pt] (s1) to[bend left=24] node[below]{$0.2$ 结束} (s0);
+\draw[->,blue,dashed,line width=1pt] (s2) to[bend left=24] node[below]{$0.4$ 结束} (s1);
+\end{tikzpicture}
+\end{bookfigure}
+
+升降相等：$0.6\,p_0=0.2\,p_1$，$0.2\,p_1=0.4\,p_2$，得 $p_0:p_1:p_2=2:6:3$。平均每一步的收入是
+%@ (lambda r: f"\\approx{r[0]:.3f}" if [round(11*x,6) for x in r[1]]==[2,6,3] else "错")(mdp.long_run(mdp.admission(2,OFFERS,LEAVE),{0:'贵＋便宜',1:'贵',2:'都不接'}))
+\[
+\tfrac2{11}(0.2\times10+0.4\times3)+\tfrac6{11}(0.2\times10)\approx1.673.
+\]
+来者不拒时，占用 1 个以后往右的概率也是 $0.6$，全满的时间从 $27\%$ 升到 $53\%$，平均每步只收
+%@ (lambda r: [f"只收", f"{r[0]:.3f}", f"升到 ${100*r[1][2]:.0f}\\%$"])(mdp.long_run(mdp.admission(2,OFFERS,LEAVE),{0:'贵＋便宜',1:'贵＋便宜',2:'都不接'}))
+1.506。\textbf{拒绝一部分生意，反而多赚 $11\%$。}
+
+波长更多时，规则仍然是同一个样子：剩下的波长少到某个数，就不再接便宜的。负载也按比例放大：请求来得更密，每一步的时间更短，折扣相应放轻。结果是
+\begin{booktable}
+\input{generated/tab-admission}
+\end{booktable}
+32 个波长也只需要为贵的请求留 3 个，多收的比例却更高了。
+这样的规则叫\textbf{预留}，只有一个数要定，执行起来很方便。航空公司给高价票留座位，用的是同一种规则。
+\rerun{admission}
+
+\subsection{另外几种解法}
+
+\noindent\textbf{策略迭代。}先随便定一套规则，解方程算出它的 $V$；再看每个状态换一种行动会不会更好，会就换；没有可换的就停。每一轮都更贵，但往往只要几轮。
+
+\noindent\textbf{线性规划。}最优的 $V$ 是满足下面所有不等式的最小的一组：对每个状态、每种行动，$V(n)$ 都不小于“眼前收益加折扣后的将来”。
+把它写成线性规划，对偶变量正好是每个状态下采取每种行动的频率。约束很多时，又可以用列生成。
+
+\noindent\textbf{概率不知道时。}一边试，一边记下实际得到的收益，逐步修正对 $V$ 的估计，这就是\textbf{强化学习}的出发点。它不需要写出概率，代价是要试很多次。
+
+\begin{warningbox}
+状态数仍然是最大的障碍。一根光纤有 16 个波长，占用数是 0 到 16，很小；
+NSFNET 有 21 根光纤，若每根的占用数都要记，就是 $17^{21}\approx7\times10^{25}$ 种，列不出来。
+%@ "7\\times10^{25}" if 6.5e25<17**21<7.5e25 else "错"
+实际做法是逐根光纤算出各自的价格，再把一条路上的价格加起来，与这一单的收入比较。它不是最优的，但抓住了主要矛盾：价格随拥挤程度上涨。
+\end{warningbox}
+
+\chapterchecks{markov-decision}

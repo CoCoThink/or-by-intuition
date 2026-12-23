@@ -1,0 +1,138 @@
+\chapterrule
+\section{最大流与最小割：两地之间最多能同时开几条光路？}
+\label{ch:max-flow-min-cut}
+
+明天有一场直播，要从 A 向 F 开尽可能多的光路。每根光纤上还空着几个波长，标在图~\ref{fig:max-flow} 的左边。
+最多能开几条？假定中途可以换波长，只要每根光纤上不超过空闲数就行。
+
+这不是最短路问题：走得远一点没关系，要的是\textbf{总数最多}。
+它也不必一条一条地找整数解。这类问题有自己的算法，而且算完以后，网络会亲自告诉你瓶颈在哪里。
+
+\begin{bookfigure}{fig:max-flow}{左：每根光纤的空闲波长数。右：开出 6 条光路后各光纤的用量；虚线切断的三根已全部用满}{两张六城网，左边标空闲波长，右边标用量和最小割}
+\begin{tikzpicture}[x=8.6mm,y=8.5mm]
+\begin{scope}
+\netcoords\netfibers
+\foreach \u/\v/\c/\q in {A/B/3/.5,A/C/4/.5,B/D/3/.5,B/E/1/.27,C/D/2/.27,C/E/2/.5,D/F/3/.5,E/F/5/.5}
+  \path (\u)--(\v) node[weight,pos=\q] {\c};
+\netnodes
+\end{scope}
+\begin{scope}[xshift=82mm]
+\netcoords\netfibers
+\draw[hot,line width=1.4pt] (B)--(E) (C)--(E) (D)--(F);
+\foreach \u/\v/\c/\q in {A/B/3/.5,A/C/3/.5,B/D/2/.5,B/E/1/.27,C/D/1/.27,C/E/2/.36,D/F/3/.68,E/F/3/.5}
+  \path (\u)--(\v) node[weight,pos=\q] {\c};
+\draw[blue,dashed,line width=1.3pt] (4.45,-.75) .. controls (4.7,1.2) and (5.4,2.2) .. (8.1,4.1);
+\netnodes
+\end{scope}
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{一条接一条地加，会卡住}
+
+先挑段数最少的路。A–B–D–F 上三根光纤都空着 3 个，一下开 3 条。再看 A–C–E–F，C–E 只空 2 个，开 2 条。
+现在一共 5 条，D–F 和 C–E 都满了。A 还能走到 C，再走到 D，然后就没有路了。
+
+可是 5 不是最多。问题出在第一步太贪心：3 条全走 B–D，把 D–F 占满，B–E 却闲着没用。
+只要让其中一条在 B 处改走 B–E–F，D–F 就能腾出一个位置给 A–C–D–F。
+
+程序怎样想到这一步？给每根用过的光纤补一条\textbf{反向弧}：
+正向用了 3 条，反向就有 3 的余地，意思是“可以请 3 条光路别走这里”。
+正向还剩多少、反向能退多少，全部标出来，这张图叫\term{residual}{残量图}。
+在它上面再找路：
+\[
+A\to C\to D\ \Rightarrow\ B\to E\to F,
+\]
+其中 $D\Rightarrow B$ 走的是反向弧。它的含义是：新来的一条从 C 到了 D，接手 D–F 上的一个位置；原先占着这个位置的那条，退回到 B，改走 B–E–F。
+总数加 1，没有任何一根光纤超载。
+
+残量图上从起点到终点的路叫\term{augmenting}{增广路}。反复找增广路，直到找不到，就是求\term{max-flow}{最大流}的办法：
+\begin{booktable}
+\input{generated/tab-maxflow}
+\end{booktable}
+%@ f"$3+2+1={flows.max_flow(undirected(SPARE),'A','F')[0]}$"
+一共 $3+2+1=6$ 条。
+\rerun{maxflow}
+
+\codefile{maxflow}{最大流：在残量图上反复找段数最少的增广路}
+
+\subsection{怎样证明 6 条已经最多？}
+
+停下来的时候，从 A 出发在残量图里还能走到哪些城市？A–C 还有余地，能到 C；再到 D；从 D 退回 B。
+再往前，B–E、C–E、D–F 都已用满，去不了 E 和 F。
+%@ (lambda r: f"能到的是 {'、'.join(sorted(flows.min_cut(undirected(SPARE), r[2], 'A')[0]))}")(flows.max_flow(undirected(SPARE),'A','F'))
+能到的是 A、B、C、D，到不了的是 E、F。
+
+把城市分成这两边。任何一条从 A 到 F 的光路，都至少要跨过分界一次；跨界的光纤只有 B–E、C–E、D–F，合计只有 $1+2+3=6$ 个空位。
+\textbf{所以不论怎样安排，都不会超过 6 条。}手里正好有 6 条，证明完毕。
+
+这样的一组光纤叫一个\textbf{割}，它的容量是跨界光纤的空位之和。容量最小的叫\term{min-cut}{最小割}。
+
+\begin{idea}
+任何割的容量，都不小于任何可行的流量：割是上界。
+算法停下时，恰好出现一个用满的割，流量与它相等。
+\textbf{最大流等于最小割}：前者说能送多少，后者说为什么不能更多。
+\end{idea}
+
+为什么停下时的割一定用满？假如某根跨界光纤还有正向余地，或者有光路从对面逆着流回来，残量图就能再往前走一步，E 或 F 早就能到了。
+所以去的方向全满，回来的方向为零，净流量正好等于割的容量。
+
+这和\chapref{linear-programming-duality}是同一件事：给割上每个空位标价 1，其余免费，每条光路至少要付 1，而全部空位一共只值 6。
+割就是只取 0 和 1 的一组对偶价格。
+
+\codefile{mincut}{从残量图读出最小割}
+
+\subsection{瓶颈在哪里，就给哪里扩容}
+
+最小割还能指导建设。给 A–B 加波长毫无用处，它不在割上；给 B–E、C–E 或 D–F 各加一个，流量才可能上升。
+%@ (lambda v: [f"D–F 加一个，最多开 {v[0]} 条", f"A–B 加一个，还是 {v[1]} 条"])([flows.max_flow(undirected({**SPARE,e:SPARE[e]+1}),'A','F')[0] for e in (('D','F'),('A','B'))])
+D–F 加一个，最多开 7 条；A–B 加一个，还是 6 条。加过之后瓶颈可能搬到别处，要重新算一次。
+
+\subsection{几条不共用光纤的路？}
+
+把每根光纤的空位都看成 1，最大流就是两地之间互不共用光纤的路最多有几条，也就等于最少剪断几根光纤才能让两地不通。
+这个结论叫 \textbf{Menger 定理}，\chapref{disjoint-paths}设计备用路时会用到。
+%@ [f"其余 {EXP['fiber_cuts']['3']+EXP['fiber_cuts']['4']} 对", f"{sum(EXP['fiber_cuts'].values())} 对城市"]
+对 NSFNET 的 91 对城市逐一计算：
+\begin{booktable}
+\input{generated/tab-fiber-cuts}
+\end{booktable}
+没有一对低于 2，所以任何一根光纤断掉，全网仍然连通。最多只有 2 条的有 25 对，其余 66 对即使同时断两根也还通。
+
+\subsection{每次怎样挑增广路？}
+
+任选一条增广路，也能算对，但可能很慢。设想四座城市连成菱形，外圈四根光纤各空 1000，中间一根只空 1。
+若每次都偏偏经过中间那根，一次只能加 1，下一次再把它退回来，要做 2000 次；走外圈，两次就完成了。
+代码里每次选\textbf{段数最少}的一条，用广度优先搜索就能找到。可以证明次数不超过 $nm$ 的量级，与容量的大小无关。
+
+\begin{proofbox}[title={{\symboliconfont ★} 选读：流怎样还原成一条条光路}]
+算法给出的是每根光纤的用量，不是光路清单。还原很简单：从 A 出发，沿还有流量的光纤一直走，流量守恒保证每到一座城市都走得出去，直到 F；
+把这条路上最小的用量记为光路条数，减掉，再走下一条。每次至少有一根光纤清零，所以次数不超过光纤数。
+
+本例的用量是 A–B 3、A–C 3、B–D 2、B–E 1、C–D 1、C–E 2、D–F 3、E–F 3，可以拆成
+A–B–D–F 两条、A–B–E–F 一条、A–C–D–F 一条、A–C–E–F 两条，一共 6 条。
+容量都是整数，每次增加的也是整数，所以最大流自动是整数，不需要分支定界。
+\end{proofbox}
+
+\subsection{改头换面的最大流}
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{52mm}X@{}}
+\toprule
+实际问题 & 怎样变成最大流\\\midrule
+有好几个起点或终点 & 加一个总起点、一个总终点，用容量不限的弧连上\\
+机房的处理能力有限 & 把城市拆成“进”“出”两点，中间的弧容量就是处理能力\\
+甲乙丙丁四人，各会做几件事，最多能配成几对 & 起点连每个人，人连会做的事，事连终点，容量都是 1\\
+哪些项目值得做，前提项目必须一起做 & 收益连起点，成本连终点，前提关系容量不限，求最小割\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+\begin{warningbox}
+这里假定每座城市都能换波长。若一条光路从头到尾只能用同一个波长，每根光纤上有空位也未必开得出光路，最大流就只是一个上界。
+光网络部分的\chapref{rwa-rsa-problem}会处理这条规则。
+\end{warningbox}
+
+\chapterchecks{max-flow-min-cut}
+
+\par\smallskip
+最大流只数条数，不问代价。下一章给每条弧标上单价，问怎样送得最便宜。

@@ -1,0 +1,13 @@
+def dual_simplex(goal, rows):
+    """目标行已无正系数，却有常数为负（某条约束被违反）时用它修复。"""
+    path = []
+    while True:
+        leave = min(rows, key=lambda v: rows[v][1])    # 欠得最多的一行
+        if rows[leave][1] >= 0:
+            return path
+        loss = {v: -goal[v] / k for v, k in rows[leave].items() if v != 1 and k > 0}
+        if not loss:
+            raise ValueError('没有可行解')
+        enter = min(loss, key=loss.get)                # 补上缺口，利润损失最少的
+        path.append((enter, leave, loss[enter]))
+        pivot(goal, rows, enter, leave)

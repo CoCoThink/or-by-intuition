@@ -1,0 +1,151 @@
+\chapterrule
+\section{灵敏度分析：数据变了，哪些结论还站得住？}
+\label{ch:sensitivity-analysis}
+
+采购说电力也许能加到 30，市场部说甲的利润可能会降到 3。板卡问题要从头再解一遍吗？
+模型里的数据几乎都是估计出来的，很少有人敢保证 24 就是 24。
+\term{sensitivity}{灵敏度分析}回答的就是：\textbf{某个数能变多少而结论不变，变过头以后又怎样变}。
+好消息是，单纯形法的最后一步已经把答案写在那里了：
+\begin{equation}
+x_1=3-\tfrac14s_1+\tfrac12s_2,\qquad
+x_2=1.5+\tfrac18s_1-\tfrac34s_2,\qquad
+\text{利润}=21-\tfrac34s_1-\tfrac12s_2.
+\label{eq:board-final}
+\end{equation}
+
+\subsection{多给一点电力：允许剩余变成负数}
+
+把电力从 24 加到 $24+\delta$。旧的剩余是 $s_1=24-6x_1-4x_2$，新的约束 $6x_1+4x_2\le24+\delta$ 移项后就是 $s_1\ge-\delta$。
+也就是说，多给 $\delta$ 单位电力，等于允许旧的剩余“透支”到 $-\delta$。
+槽位仍然用光，$s_2=0$。把 $s_1=-\delta$ 代进式~\eqref{eq:board-final}：
+\[
+x_1=3+\tfrac14\delta,\qquad x_2=1.5-\tfrac18\delta,\qquad \text{利润}=21+0.75\,\delta.
+\]
+只要 $x_1,x_2$ 都不为负，这套插法就仍然可行，也仍然最优，因为检验数没有变。
+$x_1\ge0$ 要求 $\delta\ge-12$，$x_2\ge0$ 要求 $\delta\le12$，所以电力在 12 到 36 之间，价格 $0.75$ 都有效。
+对槽位照做一遍，范围是 4 到 12。
+
+\begin{booktable}
+\input{generated/tab-sensitivity}
+\end{booktable}
+\rerun{sensitivity}
+
+电力加到 30，利润就是
+%@ f"$21+0.75\\times6={tables.f(milp.board_lp(30)[0])}$"
+$21+0.75\times6=25.5$，不用重解。加到 40 就超出范围了，要看图~\ref{fig:power-value}。
+
+\begin{bookfigure}{fig:power-value}{最优利润随电力的变化：每一段的斜率就是那一段的电力价格}{折线图：电力 0 到 12 斜率 1，12 到 36 斜率 0.75，36 以后水平}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=112mm,height=58mm,xmin=0,xmax=46,ymin=0,ymax=34,
+ xlabel={电力},ylabel={最优利润},xtick={0,12,24,36},ytick={0,12,21,30},ymajorgrids,major grid style={linegray}]
+\addplot[datacolor,line width=1.6pt] coordinates {(0,0)(12,12)(36,30)(45,30)};
+\addplot[only marks,mark=*,mark size=2pt,ink] coordinates {(12,12)(24,21)(36,30)};
+\node[anchor=north west,font=\footnotesize] at (axis cs:6.3,6.6) {只插乙，价格 1};
+\node[anchor=north west,font=\footnotesize,fill=white,inner sep=1pt] at (axis cs:27,20.2) {甲、乙都插，价格 $0.75$};
+\node[anchor=south,font=\footnotesize] at (axis cs:40.5,30.3) {只插甲，价格 0};
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+%@ [f"$(0,3)$" if [round(float(v),6) for v in milp.board_lp(12)[1]]==[0,3] else "错", f"$(6,0)$" if [round(float(v),6) for v in milp.board_lp(40)[1]]==[6,0] else "错"]
+电力不到 12 时，只插乙最划算：乙耗 4 单位电力赚 4，每单位赚 1，比甲的 $\frac56$ 高。
+到 12 时插法是 $(0,3)$，槽位也用光了；再给电力，要靠拿甲换乙来多赚，每单位只值 $0.75$。
+到 36 时已经是 $(6,0)$，槽位全给了甲，电力再多也用不上。
+
+折线越往右越平，这不是巧合：\textbf{最划算的用法总是先被用掉，后来的电力只能派次一等的用场。}
+所以拿影子价格往外推，总会高估增加资源的好处，也会低估减少资源的坏处。知道方向，就知道该留多大的余地。
+像这样让一个数据从头变到尾，把每一段的做法和价格都求出来，叫\textbf{参数线性规划}。
+
+\subsection{利润变了：插法什么时候该换？}
+
+甲的利润从 5 变成 $5+\delta$，可行域没有变，变的只是目标。利润多了 $\delta x_1$，把式~\eqref{eq:board-final} 里的 $x_1$ 代进来：
+\[
+\text{利润}=21+3\delta-\left(0.75+0.25\,\delta\right)s_1-\left(0.5-0.5\,\delta\right)s_2.
+\]
+只要两个括号都不为负，就仍然没有正的检验数，插法不变。第一个要求 $\delta\ge-3$，第二个要求 $\delta\le1$，所以甲的利润在 2 到 6 之间时，最优插法都是 $(3,1.5)$。
+插法不变，利润照样会变：甲每多赚 1，总利润多 3，因为插了 3 块。
+
+从图上看更直接。目标线的倾斜程度由 $c_1/c_2$ 决定，电力线是 $\frac64$，槽位线是 $\frac12$。
+目标线夹在两者之间时，最后离开可行域的总是同一个角。
+
+\begin{warningbox}
+表里的范围是\textbf{只动这一个数}时的范围。两个数一起动，各自都在范围内也可能换解。
+甲降到 3、乙升到 9，单看都没有越界，可是 $3/9<\frac12$，目标线已经比槽位线还平。
+%@ [f"$3\\times3+1.5\\times9={tables.f(3*3+1.5*9)}$", f"赚 {tables.f(-milp.linprog([-3,-9],A_ub=[[6,4],[1,2]],b_ub=[24,6]).fun)}"]
+守着原来的插法赚 $3\times3+1.5\times9=22.5$，换成 $(0,3)$ 能赚 27。
+
+有一条保守的规则：把每个数的变动除以它允许的最大变动，加起来不超过 100\%，结论就一定不变。
+这里是 $\frac23+\frac56=150\%$，所以没有保证。
+\end{warningbox}
+
+\subsection{新来一种板卡，或者多一条约束}
+
+\noindent\textbf{新来一种板卡。}丙板卡耗电 3、占 2 个槽位。按价格折算，插一块的成本是 $3\times0.75+2\times0.5=3.25$。
+赚不到 $3.25$，就不用理它；若能赚 4，检验数是 $4-3.25=0.75>0$，让它进基，从式~\eqref{eq:board-final} 接着走，
+%@ (lambda r: [f"$({tables.f(r.x[0])},{tables.f(r.x[1])},{tables.f(r.x[2])})$", f"利润 {tables.f(-r.fun)}"])(milp.linprog([-5,-4,-4],A_ub=[[6,4,3],[1,2,2]],b_ub=[24,6]))
+一步就到 $(3.33,0,1.33)$，利润 22。
+
+\noindent\textbf{多一条约束。}机柜只剩 4 个光口，每块板卡都要占一个，于是多了 $x_1+x_2\le4$。
+原来的插法合计 $4.5$，违反了它。记剩余光口 $s_3=4-x_1-x_2$，代入式~\eqref{eq:board-final}：
+\[
+s_3=-0.5+\tfrac18s_1+\tfrac14s_2.
+\]
+常数是负的，说明缺半个光口。检验数却都还不是正数，利润“好得过头”了。
+要把 $s_3$ 补到 0，可以留下 4 单位电力，也可以留下 2 个槽位。
+前者损失 $4\times0.75=3$，后者只损失 $2\times0.5=1$，选后者。
+也就是让 $s_2$ 进基、$s_3$ 出基，重写之后得到
+%@ (lambda g: f"$\\text{{利润}}={tables.f(float(g[1]))}-{tables.f(float(-g['s1']))}\\,s_1-{tables.f(float(-g['s3']))}\\,s_3$")(repaired({1:-.5,'s1':.125,'s2':.25})[0])
+$\text{利润}=20-0.5\,s_1-2\,s_3$，插法是 $(4,0)$。常数都不为负，检验数都不为正，一步就修好了。
+
+普通的单纯形法始终可行，一步步变优；这里反过来，始终“优得过头”，一步步变得可行，叫\term{dual-simplex}{对偶单纯形法}。
+下一章的分支定界不断往模型里加 $x_2\le1$ 这样的约束，每加一条，都可以从父节点的结果接着走一两步，不必从头解。
+
+\codefile{ranging}{从最后一步读出右端与利润的允许范围}
+\codefile{dualsimplex}{对偶单纯形法：约束被违反时，用损失最小的办法修复}
+
+\subsection{放到网络上：一根光纤的长度和容量}
+
+\noindent\textbf{长度。}A 到 F 的最短路是 A–B–E–F，长 12。每根光纤的长度变多少，最短路才会换？
+正在用的光纤，把它删掉再求一次最短路，与 12 的差就是它最多能变长多少；
+没用的光纤，求出经过它的最短的一条路，与 12 的差就是它至少要变短多少。
+\begin{booktable}
+\input{generated/tab-link-slack}
+\end{booktable}
+B–E 和 E–F 只要多出 1，就轮到 A–B–D–F。A–B 却有 2 的余量。C–D 要短掉 5 才有机会入选，它的长度量得不太准也不要紧。
+\rerun{link-slack}
+
+\noindent\textbf{容量。}序章六条业务的价格是 A–B 收 4、C–E 收 2。给 A–B 多配波长，最短总长怎样变？
+%@ (lambda v: f"${v[0]},{v[1]},{v[2]}$")([round(colgen.column_generation(L,DEMANDS,{**{e:2 for e in LENGTH},('A','B'):k})[0]) for k in (2,3,4)])
+A–B 有 2、3、4 个波长时，总长依次是 $53,49,48$：第一个新波长省 4，正好是价格；第二个只省 1。
+
+到了 NSFNET 上，100 条业务、每根光纤 16 个波长，列生成（\chapref{column-generation}）算出只有三条链路有价格。逐条给它们加波长，看下界实际降了多少：
+\begin{booktable}
+\input{generated/tab-link-prices}
+\end{booktable}
+%@ [f"$8\\times16={8*16}$", f"实际只省 {tables.f(EXP['link_prices'][2]['saved'][3])}"]
+加一个波长省下的正好等于价格。加 8 个时，8–9 按价格推算应省 $8\times16=128$，实际只省 92；4–5 加一个以后就不再有收益。
+价格告诉我们\textbf{先给谁扩容}；\textbf{扩多少}，要沿着折线再算几次。
+
+\subsection{怎样把结论报告出去}
+
+只报告“插 3 块甲、1.5 块乙，赚 21”是不够的。更有用的说法是：电力在 12 到 36 之间、甲的利润在 2 到 6 之间，这个配比都不变；
+电力每多 1 赚 $0.75$，槽位每多 1 赚 $0.5$。听的人马上知道，哪个数值得再去核实，哪个数差一点也没关系。
+
+做完一个模型后，可以按这个次序检查：
+\begin{enumerate}
+\item 列出最没把握的几个数，写下它们可能的最小值和最大值。
+\item 与允许范围对照。整个区间都在范围内，结论就可靠。
+\item 超出范围的，换成端点的值重解一次，看方案变了多少、代价变了多少。
+\item 仍然摇摆不定，就去把那个数量准，或者改用\chapref{stochastic-robust}的办法，直接找一个不怕它变动的方案。
+\end{enumerate}
+
+\begin{warningbox}
+数据恰好落在折点上时，左右两边的价格不同。例如电力正好是 12，往下减一单位损失 1，往上加一单位只赚 $0.75$。
+求解器只会报出其中一个。看到价格是 0，或者某个基变量恰好等于 0，不妨把数据两边各动一点，再解一次。
+\end{warningbox}
+
+\chapterchecks{sensitivity-analysis}
+
+\par\smallskip
+到这里，线性规划怎样求解、怎样证明、结论有多可靠，都有了交代。但 $1.5$ 块板卡插不进机框。
+下一章处理只能取整数的情形，线性规划在那里换了一个身份：专门提供界。

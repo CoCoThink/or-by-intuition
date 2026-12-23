@@ -4,12 +4,16 @@
 @plot(名字, 列名)               -> book/generated/plot-名字.dat
 """
 from __future__ import annotations
+import copy
 import csv
+from fractions import Fraction
 from heapq import heappop, heappush
+from itertools import combinations, permutations
 import json
-from math import factorial, inf
+from math import comb, factorial, inf
 from pathlib import Path
-from orbook import bhk, colgen, disjoint, groom, layered, ksp, labels, lagrangian, multiobj, network, regen, rwa, shortest, tours
+from orbook import (bhk, colgen, convex, cuts, disjoint, dp, flows, games, groom, layered, ksp, labels, lagrangian, mdp,
+                    modeling, multiobj, network, queues, regen, rwa, schedule, shortest, simplex, stock, tours, trees, uncertain)
 from orbook.graph import arcs, edge, edges_of, length, simple_paths, undirected
 from orbook.network import C, COST, DEMANDS, L, LENGTH, NODES, NSF, W, straight
 
@@ -54,7 +58,7 @@ def m(x, k=2):
     return f'${f(x, k)}$' if x != inf else f(x)
 
 
-# ---------------- 第一部分 ----------------
+# ---------------- 建模：变量、界与证明 ----------------
 def routes_af():
     return sorted((length(L, q), length(C, q), q) for q in simple_paths(L, 'A', 'F'))
 
@@ -105,7 +109,164 @@ def t_three():
     return rows + [None, ['拒绝条数', *[x[0] for x in s]], ['总长度', *[x[1] for x in s]]]
 
 
-# ---------------- 第二部分 ----------------
+def frac(x):
+    """分数印成 $-\\tfrac{3}{4}$，整数照印。"""
+    x = Fraction(x)
+    sign, a, b = '-' if x < 0 else '', abs(x.numerator), x.denominator
+    return f'${sign}{a}$' if b == 1 else f'${sign}\\tfrac{{{a}}}{{{b}}}$'
+
+
+def board_final():
+    """板卡问题走到最优的字典。"""
+    goal, rows = simplex.dictionary(*network.BOARD)
+    simplex.simplex(goal, rows)
+    return goal, rows
+
+
+SUB = {'x1': '$x_1$', 'x2': '$x_2$', 's1': '$s_1$', 's2': '$s_2$'}
+
+
+@table('bases', 'ccccc', ['令哪两个为 0', '解出', '点 $(x_1,x_2)$', '利润', '可行吗'])
+def t_bases():
+    c, A, b = network.BOARD
+    names, out = ['x1', 'x2', 's1', 's2'], []
+    for zero in combinations(names, 2):
+        goal, rows = simplex.dictionary(c, A, b)
+        for v in zero:                       # 逐个换位，直到 zero 里的两个都在基外
+            if v in rows:
+                enter = next(u for u in rows[v] if u != 1 and u not in zero and rows[v][u])
+                simplex.pivot(goal, rows, enter, v)
+        value = {v: rows[v][1] if v in rows else Fraction(0) for v in names}
+        bad = [v for v in names if value[v] < 0]
+        rest = '，'.join(f'{SUB[v]} $= {f(float(value[v]))}$' for v in names if v not in zero)
+        out.append([f'{SUB[zero[0]]}, {SUB[zero[1]]}', rest, f"$({f(float(value['x1']))},{f(float(value['x2']))})$",
+                    '—' if bad else f(float(goal[1])), f'{SUB[bad[0]]} 是负数' if bad else r'\textbf{是}'])
+    return out
+
+
+@table('simplex', 'ccccccc', ['步骤', '', '常数', '$x_1$', '$x_2$', '$s_1$', '$s_2$'])
+def t_simplex():
+    goal, rows = simplex.dictionary(*network.BOARD)
+    out = []
+
+    def snap(name):
+        for i, (v, r) in enumerate([('利润', goal), *sorted(rows.items())]):
+            out.append([name if i == 0 else '', SUB.get(v, v), frac(r[1]), *[frac(r[u]) if u in r else '' for u in SUB]])
+
+    snap('起点')
+    while any(k > 0 for v, k in goal.items() if v != 1):
+        enter = max((v for v in goal if v != 1), key=goal.get)
+        leave = min((v for v in rows if rows[v][enter] < 0), key=lambda v: -rows[v][1] / rows[v][enter])
+        simplex.pivot(goal, rows, enter, leave)
+        out.append(None)
+        snap(f'{SUB[enter]} 进，{SUB[leave]} 出')
+    return out
+
+
+@table('simplex-steps', 'rrrr', ['变量数＝约束数', '平均步数', '最多步数', '候选的基'])
+def t_simplex_steps():
+    big = lambda x: f'{x:,}' if x < 10 ** 7 else f'${x / 10 ** (len(str(x)) - 1):.1f}\\times10^{{{len(str(x)) - 1}}}$'
+    return [[n, f(a, 1), b, big(comb(2 * n, n))] for n, a, b in EXP['simplex_steps']['random']]
+
+
+@table('sensitivity', 'lcccc', ['', '取值', '价格', '数据现在是', '在此范围内结论不变'])
+def t_sensitivity():
+    goal, rows = board_final()
+    c, _, b = network.BOARD
+    span = lambda now, r: f'${f(float(now + r[0]))}$ 到 ${f(float(now + r[1]))}$'
+    out = [[f'{n}板卡的利润', f(float(rows[x][1])) + ' 块', '—', v, span(v, simplex.profit_range(goal, rows, x))]
+           for n, x, v in zip('甲乙', ('x1', 'x2'), c)]
+    out.append(None)
+    return out + [[n, '用完', f(float(-goal[s])), v, span(v, simplex.resource_range(rows, s))]
+                  for n, s, v in zip(('电力', '槽位'), ('s1', 's2'), b)]
+
+
+@table('link-slack', 'lcccccccc', ['光纤', *[e_(e) for e in LENGTH]])
+def t_link_slack():
+    """A 到 F：在用的光纤最多能变长多少，没用的至少要变短多少，最短路才会改变。"""
+    best, now = shortest.shortest(L, 'A', 'F')
+    used = edges_of(now)
+    a, b = shortest.dijkstra(L, 'A')[0], shortest.dijkstra(L, 'F')[0]
+    without = lambda e: shortest.shortest(disjoint.without_edges(L, [e]), 'A', 'F')[0]
+    via = lambda u, v: min(a[u] + b[v], a[v] + b[u]) + L[u][v]
+    return [['现在的长度', *LENGTH.values()], ['在最短路上吗', *['是' if e in used else '' for e in LENGTH]],
+            ['改变多少才会换路', *[f'$+{without(e) - best}$' if e in used else f'$-{via(*e) - best}$' for e in LENGTH]]]
+
+
+@table('link-prices', 'lrrrrr', ['链路', '价格', '加 1 个', '加 2 个', '加 4 个', '加 8 个'])
+def t_link_prices():
+    return [[e_(r['link']), f(r['price']), *[f(v) for v in r['saved']]] for r in EXP['link_prices']]
+
+
+def site_reach():
+    D = bhk.closure(L)[0]
+    return {u: {v for v in NODES if D[u][v] <= network.SITE_REACH} for u in NODES}
+
+
+@table('cover', 'lcccccc', ['在哪设站', *NODES])
+def t_cover():
+    reach, fee = site_reach(), network.SITE_FEE
+    return [['开办费', *fee.values()], ['8 以内的城市', *[''.join(sorted(reach[u])) for u in NODES]],
+            ['平均每座城市', *[f(fee[u] / len(reach[u])) for u in NODES]]]
+
+
+@table('facility', 'lccc', ['写法', '线性松弛', '整数最优', '间隙'])
+def t_facility():
+    D = bhk.closure(L)[0]
+    best = modeling.facility(D, 10)[0]
+    low = [modeling.facility(D, 10, tight, True)[0] for tight in (False, True)]
+    names = [r'合写：$\sum_jx_{ij}\le6y_i$', r'分写：$x_{ij}\le y_i$']
+    return [[n, f(v), f(best), f'{100 * (1 - v / best):.0f}\\%'] for n, v in zip(names, low)]
+
+
+@table('cover-nets', 'crrrr', ['网络', '贪心', '最优', '线性松弛', '最大的一站管几座'])
+def t_cover_nets():
+    return [[r['seed'], r['greedy'], f(r['best']), f(r['relaxed']), r['largest']] for r in EXP['cover_nets']]
+
+
+def gomory_rounds():
+    """逐轮记录当前解、上限，以及换算成 x1、x2 的割。"""
+    _, A, b = network.BOARD
+    known = {f's{i}': [Fraction(r), *map(Fraction, a)] for i, (a, r) in enumerate(zip(A, b), 1)}      # 右端、系数
+    goal, rows = board_final()
+    all_cuts = simplex.gomory(*map(copy.deepcopy, (goal, rows)))
+    out = []
+    for k, (_, _, cut) in enumerate(all_cuts, 1):
+        now = simplex.point(rows, ['x1', 'x2'])
+        line = [cut[1], Fraction(0), Fraction(0)]
+        for v, a in cut.items():
+            if v != 1:
+                line = [x + a * y for x, y in zip(line, known[v])]
+        known[f'g{k}'] = line
+        out.append((now, goal[1], line))
+        rows[f'g{k}'] = dict(cut)
+        simplex.dual_simplex(goal, rows)
+    return out + [(simplex.point(rows, ['x1', 'x2']), goal[1], None)]
+
+
+@table('gomory', 'cccc', ['轮次', '线性规划的解', '上限', '由此得到的割'])
+def t_gomory():
+    pt = lambda x: '(' + ', '.join(f(float(v)) for v in x) + ')'
+    return [[k, pt(x), f(float(v)), '已是整数，停' if c is None else f'${c[1]}x_1+{c[2]}x_2\\le{c[0]}$']
+            for k, (x, v, c) in enumerate(gomory_rounds(), 1)]
+
+
+@table('cover-cuts', 'cclc', ['轮次', '上限', '线性规划的解（a、b、c、d 各装多少）', '不能同时全装的组合'])
+def t_cover_cuts():
+    width, gain = zip(*network.CALLS.values())
+    names = list(network.CALLS)
+    return [[k, f(v), '，'.join(f(x) if x > 1e-9 else '0' for x in xs), '、'.join(names[i] for i in c) if c else '没有违反的，停']
+            for k, (v, xs, c) in enumerate(cuts.cover_cuts(width, gain, network.SLOTS), 1)]
+
+
+@table('tour-cuts', 'ccl', ['轮次', '线性规划的值', '走成几个圈'])
+def t_tour_cuts():
+    small = lambda S: S if len(S) <= 7 else sorted(set(network.NSF) - set(S))      # 割的两边等价，列点少的一边
+    return [[k, f(v), '；'.join('、'.join(map(str, small(S))) + ' 自成一圈' for S in c) or '只有一个圈，停']
+            for k, (v, c) in enumerate(EXP['tour_cuts']['nsf']['rows'], 1)]
+
+
+# ---------------- 最短路 ----------------
 @table('dijkstra', 'ccccccc', ['轮次', '定下的点', *[f'$d(\\mathrm{{{v}}})$' for v in 'BCDEF']])
 def t_dijkstra():
     out, done = [], []
@@ -194,7 +355,152 @@ def t_ksp_stats():
     return [[k, f"{100 * r['share']:.0f}\\%", f"{r['stretch']:.2f}"] for k, r in EXP['ksp']['rows'].items()]
 
 
-# ---------------- 第三部分 ----------------
+# ---------------- 网络与阶段 ----------------
+@table('mst', 'cccll', ['次序', '光缆', '长度', '选吗', '看过之后的分组'])
+def t_mst():
+    group, out = {v: v for v in NODES}, []
+    for i, ((u, v), w, ok) in enumerate(trees.kruskal(NODES, LENGTH)[1], 1):
+        if ok:
+            a, b = sorted((group[u], group[v]))
+            group = {x: a if g == b else g for x, g in group.items()}
+        teams = '｜'.join(''.join(x for x in NODES if group[x] == g) for g in sorted(set(group.values())))
+        out.append([i, e_((u, v)), w, r'\textbf{选}' if ok else '两端已连通，不选', teams])
+    return out
+
+
+@table('prim', 'lccccc', ['', *'BCDEF'])
+def t_prim():
+    key = {v: L[u][v] for u, v in trees.prim(L, 'A')[1]}
+    dist = shortest.dijkstra(L, 'A')[0]
+    return [['Prim：接上它的那根光缆', *[key[v] for v in 'BCDEF']], ['Dijkstra：从 A 走到它的总长', *[dist[v] for v in 'BCDEF']]]
+
+
+@table('tree-tour', 'lrrrr', ['实例', '最小生成树', '沿树绕行', '最优巡回', '绕行比最优多'])
+def t_tree_tour():
+    D = bhk.closure(L)[0]
+    tree, tour = trees.tree_tour(D, 'A')
+    rows = [('六城网', tree, tours.tour_length(D, tour), round(cuts.subtour_bound(D)[0]))]
+    rows += [(n, EXP['tour_cuts'][k]['tree'], EXP['tour_cuts'][k]['walk'], round(EXP['tour_cuts'][k]['value']))
+             for n, k in (('NSFNET', 'nsf'), ('60 个随机点', 'sixty'))]
+    return [[n, a, b, c, f'{100 * (b / c - 1):.0f}\\%'] for n, a, b, c in rows]
+
+
+def spare():
+    return flows.max_flow(undirected(network.SPARE), 'A', 'F')
+
+
+@table('maxflow', 'clcl', ['次序', '这次走的路', '开几条', '说明'])
+def t_maxflow():
+    cap, room, out = undirected(network.SPARE), {u: dict(n) for u, n in undirected(network.SPARE).items()}, []
+    for i, (path, k) in enumerate(spare()[1], 1):
+        back = [e_((u, v)) for u, v in arcs(path) if room[u][v] > cap[u][v]]
+        for u, v in arcs(path):
+            room[u][v] -= k
+            room[v][u] += k
+        full = [e_((u, v)) for u, v in arcs(path) if room[u][v] == 0]
+        out.append([i, p(path), k, (f"沿 {'、'.join(back)} 退回 {k} 条；" if back else '') + f"{'、'.join(full)} 用满"])
+    return out
+
+
+@table('fiber-cuts', 'lrrr', ['不共用光纤的路最多几条', '2', '3', '4'])
+def t_fiber_cuts():
+    return [['城市对的个数', *[EXP['fiber_cuts'][k] for k in '234']]]
+
+
+def depot():
+    """备用板卡的调运：运费表，以及最小元素法、最优两套方案。"""
+    D = bhk.closure(L)[0]
+    return D, flows.cheapest_cell(D, network.STOCK, network.SHORT), flows.transport(D, network.STOCK, network.SHORT)
+
+
+@table('transport', 'lcccc', ['从＼到', 'B', 'D', 'E', '存量'])
+def t_transport():
+    D = depot()[0]
+    return [[u, *[D[u][v] for v in network.SHORT], n] for u, n in network.STOCK.items()] + [None, ['缺口', *network.SHORT.values(), '']]
+
+
+@table('transport-plans', 'llr', ['做法', '从哪送到哪（块数）', '运费'])
+def t_transport_plans():
+    D, (a, one), (b, two, _) = depot()
+    show = lambda plan: '，'.join(f'{i}→{j}（{x}）' for (i, j), x in plan.items())
+    assert all(v == sum(D[i][j] * x for (i, j), x in plan.items()) for v, plan in ((a, one), (b, two)))
+    return [['总是先用最便宜的一条线', show(one), a], ['最优', show(two), b]]
+
+
+@table('ssp', 'clcc', ['次序', '沿哪条路送', '送几块', '每块多花'])
+def t_ssp():
+    show = lambda path: '→'.join(v[1] for v in path[1:-1])
+    return [[i, show(path), k, w] for i, (path, k, w) in enumerate(depot()[2][2], 1)]
+
+
+@table('assign-scale', 'rrrr', ['人数', '逐个挑最便宜的', '最优', '贪心多花'])
+def t_assign_scale():
+    return [[n, f(a, 1), f(b, 1), f'{100 * (a / b - 1):.0f}\\%'] for n, a, b in EXP['assign_scale']]
+
+
+@table('tasks', 'clrcrrr', ['工序', '内容', '天数', '紧前工序', '最早开始', '最晚开始', '机动时间'])
+def t_tasks():
+    _, early, late = schedule.critical_path(network.TASKS)
+    mark = lambda j: f'\\textbf{{{j}}}' if early[j] == late[j] else j
+    return [[mark(j), network.TASK_NAME[j], d, '、'.join(before) or '—', early[j], late[j], late[j] - early[j]]
+            for j, (d, before) in network.TASKS.items()]
+
+
+@table('crash', 'crrl', ['工期', '赶工费', '比上一行多', '压缩哪几道（天数）'])
+def t_crash():
+    out, last = [], 0
+    for T in range(schedule.critical_path(network.TASKS)[0], 7, -1):
+        cost, cut = schedule.crash(network.TASKS, network.RUSH, T)
+        out.append([T, f(cost), f(cost - last) if out else '—', '、'.join(f'{j}（{f(x)}）' for j, x in cut.items() if x > 1e-6) or '—'])
+        last = cost
+    return out
+
+
+@table('pert', 'lrrr', ['答应几天完工', '12', '13', '14'])
+def t_pert():
+    path = [j for j in 'acfg']
+    mean, var = map(sum, zip(*[schedule.three_point(*network.GUESS[j]) for j in path]))
+    pct = lambda x: f'{100 * x:.0f}\\%'
+    return [['只看关键路径，按正态分布估算', *[pct(schedule.normal_cdf((d - mean) / var ** .5)) for d in (12, 13, 14)]],
+            ['抽两万次样，每次重算工期', *[pct(r[2]) for r in EXP['plan_simulation']]]]
+
+
+@table('rules', 'lcrrr', ['规则', '次序', '完成时刻之和', '乘上权重再求和', '最多迟几小时'])
+def t_rules():
+    size, due, weight = ({j: r[k] for j, r in network.JOBS.items()} for k in range(3))
+    rules = {'按到达次序': lambda j: 0, '用时短的先做': size.get, '用时除以权重，小的先做': lambda j: size[j] / weight[j], '期限早的先做': due.get}
+    rows = []
+    for name, key in rules.items():
+        order = sorted(network.JOBS, key=key)
+        end = schedule.finish_times(size, order)
+        rows.append([name, ''.join(order), sum(end.values()), sum(weight[j] * t for j, t in end.items()), max(0, *(end[j] - due[j] for j in order))])
+    best = [min(r[k] for r in rows) for k in (2, 3, 4)]
+    return [r[:2] + [f'\\textbf{{{v}}}' if v == b else v for v, b in zip(r[2:], best)] for r in rows]
+
+
+@table('team-gaps', 'lrrrr', ['任务数', *[str(r[0]) for r in EXP['team_gaps']]])
+def t_team_gaps():
+    pct = lambda x: f'{100 * x:.1f}\\%'
+    return [['平均比下界多', *[pct(r[1]) for r in EXP['team_gaps']]], ['最多比下界多', *[pct(r[2]) for r in EXP['team_gaps']]]]
+
+
+@table('knapsack', 'l' + 'c' * 11, ['可用格数', *range(11)])
+def t_knapsack():
+    width, gain = zip(*network.CALLS.values())
+    grid = dp.knapsack(width, gain, network.SLOTS)[2]
+    names = ['一条也不看', *[f'看到 {"、".join(list(network.CALLS)[:i])}' for i in range(1, 5)]]
+    return [[n, *row] for n, row in zip(names, grid)]
+
+
+GAINS = {'甲': [0, 3, 7, 8, 9], '乙': [0, 1, 2, 11, 12], '丙': [0, 4, 5, 6, 7]}       # 各分到 0 到 4 个波长的收益
+
+
+@table('gains', 'lccccc', ['分到几个波长', *map(str, range(5))])
+def t_gains():
+    return [[f'{k}光纤的收益', *g] for k, g in GAINS.items()]
+
+
+# ---------------- 带约束的路由 ----------------
 def residual_graph():
     p1 = shortest.shortest(L, 'A', 'F')[1]
     r = {u: dict(n) for u, n in L.items()}
@@ -291,7 +597,6 @@ def t_bhk():
 @table('orders', 'lccc', ['次序', '各段长度', '总长', ''])
 def t_orders():
     D, _ = bhk.closure(L)
-    from itertools import permutations
     rows = []
     for q in permutations('BCE'):
         o = ('A', *q, 'F')
@@ -357,7 +662,7 @@ def t_dual_steps():
     return out
 
 
-# ---------------- 第四部分 ----------------
+# ---------------- 启发式 ----------------
 def closure6():
     return bhk.closure(L)[0]
 
@@ -459,7 +764,192 @@ def t_weights():
     return out
 
 
-# ---------------- 第五部分 ----------------
+# ---------------- 非线性、不确定与对手 ----------------
+@table('descend', 'cccccccl', ['步长', *[f'第 {k} 步' for k in (0, 1, 2, 3, 5, 10)], '走势'])
+def t_descend():
+    note = {.1: '慢慢靠近', .3: '很快到位', .5: '来回跨过，越跨越小', .7: '越跨越远'}
+    return [[f(a), *[f(convex.descend(lambda x: 3 * x - 18, 0, a, 10)[k]) for k in (0, 1, 2, 3, 5, 10)], t] for a, t in note.items()]
+
+
+@table('barrier', 'crrrr', [r'$\mu$', '$(x_1,x_2)$', '利润', '价格给出的上界', '差'])
+def t_barrier():
+    out, x = [], (1, 1)
+    for mu in (10, 1, .1, .01):
+        x, y = convex.barrier(*network.BOARD, x, mu)
+        value, bound = 5 * x[0] + 4 * x[1], 24 * y[0] + 6 * y[1]
+        out.append([f(mu), f'({f(x[0], 3)}, {f(x[1], 3)})', f(value), f(bound), f(bound - value)])
+    return out
+
+
+@table('split', 'crrrr', ['轮次', '六城网', '下界', 'NSFNET', '下界'])
+def t_split():
+    rows = convex.frank_wolfe(L, DEMANDS, lambda e, x: LENGTH[e] * x * (1 + x / 4), lambda e, x: LENGTH[e] * (1 + x / 2), 200)[1]
+    return [[k, *[f'{v:.2f}' for v in rows[k - 1]], *[f'{v:.1f}' for v in r]] for k, *r in EXP['split_flow']]
+
+
+def booking():
+    """预订几条波长：费用表，行是预订量，列是需求。"""
+    return {x: [network.NOW * x + network.LATER * max(0, d - x) for _, d in network.SCENES] for x in (2, 4, 6)}
+
+
+@table('criteria', 'ccccrrrr', ['预订几条', *[f'要 {d} 条' for _, d in network.SCENES], '平均', '最坏', '最好', '最大后悔'])
+def t_criteria():
+    cost = booking()
+    best, mean, regret, _ = uncertain.criteria(cost, [q for q, _ in network.SCENES])
+    bold = lambda x, name, v: f'\\textbf{{{f(v)}}}' if best[name] == x else f(v)
+    return [[x, *c, bold(x, '平均最好', mean[x]), bold(x, '最坏最好', max(c)), bold(x, '最好最好', min(c)), bold(x, '后悔最小', regret[x])]
+            for x, c in cost.items()]
+
+
+@table('lshaped', 'ccccl', ['轮次', '预订 $x$', '下界', '上界', '新的切线'])
+def t_lshaped():
+    _, rows = uncertain.buy_ahead(network.NOW, network.LATER, network.SCENES)
+    return [[i, f(x), f(low), f(high), f'$\\theta\\ge{f(c)}-{f(-k) if k != -1 else ""}x$' if i < len(rows) else '上下界相等，停']
+            for i, (x, low, high, k, c) in enumerate(rows, 1)]
+
+
+SURPRISE = [(.5, {('A', 'D'): 4}), (.5, {('A', 'E'): 4})]          # 明天要 4 条，去 D 还是去 E 各一半
+
+
+def try_reserve(plan, lost=10):
+    """按给定的预订量，两种情形下平均一共花多少。"""
+    cap = {u: {v: 0 for v in L[u]} for u in L}
+    for (u, v), x in plan.items():
+        cap[u][v] = cap[v][u] = x
+    short = sum(q * (d - flows.max_flow(cap, s, t, 1e-9)[0]) for q, need in SURPRISE for (s, t), d in need.items())
+    return sum(COST[e] * x for e, x in plan.items()) + lost * short
+
+
+@table('reserve', 'llr', ['做法', '预订（条）', '平均总费用'])
+def t_reserve():
+    only = [uncertain.reserve(C, COST, [(1, need)], 10)[1] for _, need in SURPRISE]
+    mean = uncertain.reserve(C, COST, [(1, {k: 2 for _, need in SURPRISE for k in need})], 10)[1]
+    both = {e: max(q.get(e, 0) for q in only) for e in LENGTH if any(e in q for q in only)}
+    value, best = uncertain.reserve(C, COST, SURPRISE, 10)
+    show = lambda plan: '，'.join(f'{e_(e)} {f(x)}' for e, x in plan.items())
+    rows = [('按平均需求，D、E 各 2 条', mean), ('只为 D 准备', only[0]), ('只为 E 准备', only[1]), ('两种情形各备一套', both), ('两阶段规划', best)]
+    assert abs(try_reserve(best) - value) < 1e-6
+    ahead = sum(q * uncertain.reserve(C, COST, [(1, need)], 10)[0] for q, need in SURPRISE)
+    return [[n, show(plan), f(try_reserve(plan))] for n, plan in rows] + [None, ['假如事先知道去哪', '—', f(ahead)]]
+
+
+@table('robust', 'lrrrr', ['路', '平时', '一段变坏', '两段变坏', '三段变坏'])
+def t_robust():
+    worst = {q: [length(L, q) + sum(sorted((network.DETOUR[e] for e in edges_of(q)), reverse=True)[:g]) for g in range(4)]
+             for q in simple_paths(L, 'A', 'F') if len(q) == 4}
+    best = [uncertain.robust_path(L, network.DETOUR, 'A', 'F', g)[0] for g in range(4)]
+    return [[p(q), *[f'\\textbf{{{v}}}' if v == b else v for v, b in zip(w, best)]] for q, w in worst.items()]
+
+
+STORE = (1200, 100, 6)                     # 一年用几件，每次进货多少钱，每件存一年多少钱
+LOTS = ([50, 60, 90, 70], 100, 1)          # 四个月的需求，每次进货多少钱，每件存一月多少钱
+
+
+@table('eoq', 'rrrr', ['每次订几件', '一年的进货费', '一年的保管费', '合计'])
+def t_eoq():
+    d, k, h = STORE
+    return [[q, f(k * d / q), f(h * q / 2), f(stock.yearly_cost(q, d, k, h))] for q in (100, 150, 200, 300, 400)]
+
+
+@table('lotsize', 'lcccc', ['只考虑前几个月', '1', '2', '3', '4'])
+def t_lotsize():
+    best, last = dp.lot_size(*LOTS)[2]
+    return [['最低费用', *best[1:]], ['最后一次在第几月进货', *last[1:]]]
+
+
+@table('reorder', 'lrrr', ['不断货的把握', '90\\%', '95\\%', '99\\%'])
+def t_reorder():
+    r = [stock.reorder_point(36, q)[0] for q in (.9, .95, .99)]
+    return [['剩几件时再订', *r], ['其中的安全库存', *[x - 36 for x in r]]]
+
+
+@table('waits', 'lcccccccc', ['请求', *range(1, 9)])
+def t_waits():
+    a, s = network.ARRIVE, network.SERVE
+    r = queues.waits(a, s)
+    return [['到达', *a], ['占用', *s], ['开始', *[x for x, _ in r]], ['结束', *[y for _, y in r]], ['等待', *[x - t for (x, _), t in zip(r, a)]]]
+
+
+@table('busy', 'lrrrrr', ['忙的时间占比', *[f'{x}\\%' for x in (50, 80, 90, 95, 99)]])
+def t_busy():
+    return [['系统里平均有几个', *[f(x / (100 - x)) for x in (50, 80, 90, 95, 99)]]]
+
+
+@table('erlang', 'lrrrrr', ['波长数', *map(str, (1, 2, 4, 8, 16))])
+def t_erlang():
+    return [['负载', *[f(w / 2) for w in (1, 2, 4, 8, 16)]], ['被拒的比例', *[f'{100 * queues.erlang_b(w, w / 2):.1f}\\%' for w in (1, 2, 4, 8, 16)]]]
+
+
+@table('erlang-need', 'lrrrrrrr', ['负载', *map(str, (1, 2, 4, 8, 16, 32, 64))])
+def t_erlang_need():
+    need = [queues.servers_for(a, .01) for a in (1, 2, 4, 8, 16, 32, 64)]
+    return [['至少几个波长', *need], ['平均利用率', *[f'{99 * a / w:.0f}\\%' for a, w in zip((1, 2, 4, 8, 16, 32, 64), need)]]]
+
+
+@table('blocking', 'lrrrrr', ['同时在用的光路（平均）', *[f(r['load']) for r in EXP['blocking']]])
+def t_blocking():
+    names = {'formula': '公式估算', 'convert': '仿真：最短路，处处能换波长', 'k1': '仿真：最短路，波长一致',
+             'k3': '仿真：3 条候选路，波长一致', 'k5': '仿真：5 条候选路，波长一致'}
+    pct = lambda x: f'{100 * x:.1f}\\%' if x > .001 else f'{100 * x:.2f}\\%'
+    return [[n, *[pct(r[k]) for r in EXP['blocking']]] for k, n in names.items()]
+
+
+@table('queue-check', 'lrrr', ['', '公式', '仿真：时长忽长忽短', '仿真：时长固定'])
+def t_queue_check():
+    r = EXP['queue_runs']
+    return [['2 个波长，没有等待席：被拒的比例', f'{100 * queues.erlang_b(2, 1):.1f}\\%', f"{100 * r['lost_vary']:.1f}\\%", f"{100 * r['lost_same']:.1f}\\%"],
+            ['1 个波长，可以排队：平均等待', f(queues.mean_wait(1, .8)), f(r['wait_vary']), f(r['wait_same'])]]
+
+
+def offers(W=2):
+    return mdp.admission(W, network.OFFERS, network.LEAVE)
+
+
+@table('value', 'crrrlll', ['轮次', '$V(0)$', '$V(1)$', '$V(2)$', '空着时接', '占 1 个时接', '全满'])
+def t_value():
+    moves = offers()
+    rows, out = mdp.value_iteration(moves, .9)[2], []
+    for k in (1, 2, 5, 10, 20, 50, len(rows) - 1):
+        V = rows[k - 1]
+        pick = [max(moves[s], key=lambda a: round(sum(q * (r + .9 * V[t]) for q, r, t in moves[s][a]), 9)) for s in moves]
+        out.append([k, *[f'{v:.2f}' for v in rows[k].values()], *pick[:2], '—'])
+    return out
+
+
+@table('admission', 'rrrrr', ['波长数', '只剩几个时拒绝便宜的', '有规则', '来者不拒', '多收'])
+def t_admission():
+    return [[r['W'], r['keep'], f"{r['smart']:.3f}", f"{r['every']:.3f}", f"{100 * (r['smart'] / r['every'] - 1):.0f}\\%"] for r in EXP['admission']]
+
+
+FOUR = [q for q in sorted(simple_paths(L, 'A', 'F'), key=lambda q: (length(L, q), q)) if len(q) == 4]
+
+
+def attack():
+    """四条路对八根光纤：路经过被剪断的光纤，损失 1。"""
+    return [[int(e in edges_of(q)) for e in LENGTH] for q in FOUR]
+
+
+@table('attack', 'lcccccccc', ['我走＼对手剪', *[e_(e) for e in LENGTH]])
+def t_attack():
+    return [[p(q), *row] for q, row in zip(FOUR, attack())]
+
+
+@table('fictitious', 'lrrrrr', ['轮次', *map(str, (1, 2, 5, 10, 100))])
+def t_fictitious():
+    rows = games.fictitious_play(attack(), 100)[0]
+    return [['我至少要损失', *[f(rows[k - 1][0]) for k in (1, 2, 5, 10, 100)]], ['我至多会损失', *[f(rows[k - 1][1]) for k in (1, 2, 5, 10, 100)]]]
+
+
+@table('shapley', 'lcccc', ['谁先谁后', *network.NEEDS_TO, '合计'])
+def t_shapley():
+    who = list(network.NEEDS_TO)
+    cost = lambda S: max((network.NEEDS_TO[x] for x in S), default=0)
+    rows = [[''.join(o), *[cost(o[:o.index(x) + 1]) - cost(o[:o.index(x)]) for x in who], cost(who)] for o in permutations(who)]
+    share = games.shapley(who, cost)
+    return rows + [None, ['平均', *[f(share[x]) for x in who], f(sum(share.values()))]]
+
+
+# ---------------- 光网络 ----------------
 @table('colgen', 'crrrl', ['轮次', '已有列数', '主问题最优值', '新增列', '含义'])
 def t_colgen():
     _, _, _, rows = colgen.column_generation(L, DEMANDS, W)
@@ -493,7 +983,7 @@ def t_pipeline():
 
 
 def layered_state():
-    """第 23 章的占用状态：三条光纤各有一个波长被占。"""
+    """分层图一章的占用状态：三条光纤各有一个波长被占。"""
     free = rwa.free_table(L, W)
     for e, w in [(('A', 'B'), 0), (('B', 'E'), 1), (('B', 'D'), 1)]:
         free[e] &= ~(1 << w)
@@ -552,7 +1042,7 @@ TRAP = undirected({('S', 'M'): 5, ('S', 'V'): 3, ('V', 'M'): 1, ('V', 'T'): 4})
 
 @table('trap', 'clccl', ['轮次', '不许重复的城市', '搜到的路', '代价', '走了回头路吗'])
 def t_trap():
-    """第 23 章的四城陷阱：逐轮调用书中的 layer_search，与 layered 的外层循环同步。"""
+    """分层图一章的四城陷阱：逐轮调用书中的 layer_search，与 layered 的外层循环同步。"""
     bit = {v: 1 << i for i, v in enumerate(TRAP)}
     names, out = ['S'], []
     while True:
@@ -581,7 +1071,7 @@ def t_scale():
 
 
 def regen_plans():
-    """第 24 章：d4、d5、d6 带保护，单段最长 9。返回 (各选最短, 联合最优)。"""
+    """再生器一章：d4、d5、d6 带保护，单段最长 9。返回 (各选最短, 联合最优)。"""
     choices = [regen.options(L, *network.DEMANDS[d], 9) for d in ('d4', 'd5', 'd6')]
     return [c[0] for c in choices], regen.share_ilp(L, choices)[1], choices
 
@@ -612,7 +1102,7 @@ def t_regen_nsf():
 
 
 def flow_plans():
-    """第 24 章：八条小流量的直达、贪心，以及拆掉 f6、f3 再放回后的方案。"""
+    """端口一节：八条小流量的直达、贪心，以及拆掉 f6、f3 再放回后的方案。"""
     D = bhk.closure(L)[0]
     greedy = groom.greedy(D, network.CAP, network.FLOWS)
     after = tuple(dict(x) for x in greedy)

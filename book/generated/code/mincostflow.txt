@@ -1,0 +1,30 @@
+def min_cost_flow(arcs_, s, t, need=inf):
+    """arcs_: {(u, v): (容量, 单价)}，单价不为负。每次沿残量图中最便宜的路送。
+
+    返回 (送出量, 总费用, 各弧流量, 每次的路、量与单价)。
+    """
+    flow, sent, paid, rows = dict.fromkeys(arcs_, 0), 0, 0, []
+    while sent < need:
+        room = {v: {} for a in (*arcs_, (s, t)) for v in a}
+        for (u, v), (c, w) in arcs_.items():
+            if flow[u, v] < c and not flow.get((v, u)):
+                room[u][v] = c - flow[u, v], w         # 还能再送
+            if flow[u, v]:
+                room[v][u] = flow[u, v], -w            # 退回一单位，就退回它的运费
+        price = {u: {v: w for v, (_, w) in n.items()} for u, n in room.items()}
+        dist, prev = bellman_ford(price, s)
+        if t not in dist:
+            break
+        path = [t]
+        while path[-1] != s:
+            path.append(prev[path[-1]])
+        path = tuple(reversed(path))
+        push = min(need - sent, *(room[u][v][0] for u, v in arcs(path)))
+        for u, v in arcs(path):
+            if flow.get((v, u)):                       # 对面有流量，先退
+                flow[v, u] -= push
+            else:
+                flow[u, v] += push
+        sent, paid = sent + push, paid + push * dist[t]
+        rows.append((path, push, dist[t]))
+    return sent, paid, flow, rows

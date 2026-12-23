@@ -1,0 +1,16 @@
+def tree_tour(D, s):
+    """沿最小生成树先深后广走一遍，去过的城市直接跳过。距离须满足三角不等式。"""
+    pairs = {edge(u, v): D[u][v] for u in D for v in D if u < v}
+    total, rows = kruskal(D, pairs)
+    near = {v: [] for v in D}
+    for (u, v), _, ok in rows:
+        if ok:
+            near[u].append(v)
+            near[v].append(u)
+    tour, stack = [], [s]
+    while stack:
+        v = stack.pop()
+        if v not in tour:
+            tour.append(v)
+            stack += sorted(near[v], key=lambda x: (-D[v][x], x))      # 近的后压，先走
+    return total, tuple(tour)

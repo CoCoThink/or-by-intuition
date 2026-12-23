@@ -1,0 +1,131 @@
+\chapterrule
+\section{库存：一次订多少，剩多少时再订？}
+\label{ch:inventory}
+
+备用光模块一年用 1200 件。每次进货不论多少，都要花 100 元的手续和运费；每件在库里放一年，要 6 元的保管费和利息。
+一次订一年的，仓库堆满；每天订几件，手续费付不完。订多少合适？
+订货到手要等几天，剩多少件时就该下单？
+两个问题各有一个简短的答案，它们都来自同一种权衡：\textbf{两种相反的费用，在哪里打平}。
+
+\subsection{一次订多少：两种费用一涨一落}
+
+需求均匀，用完正好到货时，库存像锯齿：从 $q$ 降到 0，再跳回 $q$，平均存 $\frac q2$ 件（图~\ref{fig:eoq} 左）。
+一年要进货 $\frac{1200}q$ 次，所以
+\[
+\text{一年的费用}=\underbrace{100\times\frac{1200}q}_{\text{进货}}+\underbrace{6\times\frac q2}_{\text{保管}}.
+\]
+\begin{booktable}
+\input{generated/tab-eoq}
+\end{booktable}
+订得多，进货费降、保管费升。两者相等的地方正好最低。写成公式，每次订
+%@ (lambda r: [f"={r[0]:.0f}", f"费用 {r[1]:.0f}"])(stock.eoq(1200,100,6))
+\begin{equation}
+q^*=\sqrt{\frac{2\times\text{每次进货费}\times\text{年需求}}{\text{每件年保管费}}}=\sqrt{\frac{2\times100\times1200}6}=200,
+\label{eq:eoq}
+\end{equation}
+一年进 6 次货，费用 1200。这个批量叫\term{eoq}{经济订货批量}（EOQ）。
+\rerun{eoq}
+
+\begin{bookfigure}{fig:eoq}{左：库存像锯齿。右：进货费与保管费相等处，总费用最低，而且附近很平}{左图为库存锯齿，右图为进货费、保管费和总费用三条曲线}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=70mm,height=50mm,xmin=0,xmax=6.6,ymin=0,ymax=250,xlabel={月},ylabel={库存},xtick={0,2,4,6},ytick={0,100,200}]
+\addplot[datacolor,line width=1.4pt] coordinates {(0,200)(2,0)(2,200)(4,0)(4,200)(6,0)};
+\addplot[blue,dashed,thick] coordinates {(0,100)(6,100)} node[pos=1,right,font=\footnotesize]{平均 100};
+\end{axis}
+\begin{scope}[xshift=87mm]
+\begin{axis}[bookaxis,width=74mm,height=50mm,xmin=0,xmax=430,ymin=0,ymax=2100,xlabel={每次订几件 $q$},ylabel={一年的费用},xtick={0,100,200,300,400},ytick={0,600,1200,1800}]
+\addplot[datacolor,line width=1.4pt,domain=72:420,samples=80] {120000/x+3*x} node[pos=.99,above left,font=\footnotesize]{合计};
+\addplot[blue,thick,dashed,domain=60:420,samples=80] {120000/x} node[pos=.99,below left,font=\footnotesize]{进货};
+\addplot[teal,thick,densely dotted,domain=0:420] {3*x} node[pos=.93,below right,font=\footnotesize]{保管};
+\addplot[only marks,mark=*,mark size=2pt,ink] coordinates {(200,1200)};
+\end{axis}
+\end{scope}
+\end{tikzpicture}
+\end{bookfigure}
+
+有两点值得记住。第一，\textbf{底部很平}：订 300 件，偏离了五成，费用只多 $8\%$。数据估得不准也不要紧，取个整箱的数就好。
+第二，\textbf{需求变成 4 倍，批量只变成 2 倍}：公式里是平方根。合并采购省钱，道理就在这里。
+
+\codefile{eoq}{经济订货批量}
+
+\subsection{每月需求不同：什么时候进货最省}
+
+四个月的需求是 50、60、90、70 件，每次进货 100 元，每件多存一个月 1 元。
+%@ (lambda r: [f"花 {sum([100]*4)}", f"$100+60+2\\times90+3\\times70={100+60+180+210}$", f"最低 {r[0]}"])(dp.lot_size(*tables.LOTS))
+每月都进，花 400；一次进齐，花 $100+60+2\times90+3\times70=550$。中间的办法有好几种，哪种最省？
+
+先看清一件事：\textbf{只在库存用完时才进货}。
+假如进货那个月手里还剩几件，这几件当初何必进？留到这一次再进，进货次数不变，还省了保管费。
+所以每次进的货，正好管完整的几个月。问题变成：把四个月切成几段。
+
+令 $V_j$ 为满足前 $j$ 个月的最低费用。最后一次进货在第 $i$ 个月，管到第 $j$ 个月，则
+\[
+V_j=\min_{i\le j}\big[V_{i-1}+100+\text{第 }i\text{ 到 }j\text{ 月的保管费}\big].
+\]
+\begin{booktable}
+\input{generated/tab-lotsize}
+\end{booktable}
+从右往左倒推：最后一次在第 3 月进货，管 3、4 两个月；往前是前两个月，第 1 月进一次。费用最低 330。
+这个办法叫 \term{lot-size}{Wagner–Whitin 算法}，是\chapref{dynamic-programming}的一个标准例子。
+
+\codefile{lotsize}{逐月进货：最后一次进货管到哪几个月}
+
+\subsection{只有一次机会：多备和少备各亏多少}
+
+报纸当天卖不完就作废，节日专用的带宽过期也没用。只能订一次，需求又说不准，订多少？
+
+多备一件浪费 $c_o$，少备一件损失 $c_u$。从少往多一件一件加：第 $x$ 件用得上的概率是 $P(\text{需求}\ge x)$。
+用得上就避免损失 $c_u$，用不上就浪费 $c_o$。继续加，直到不划算：
+\begin{equation}
+P(\text{需求}\le x)\ \ge\ \frac{c_u}{c_u+c_o}
+\label{eq:newsvendor}
+\end{equation}
+第一次成立，就停在这个 $x$。右边叫\textbf{临界比}，这个问题叫\term{newsvendor}{报童问题}。
+
+%@ (lambda r: f"$\\frac{{2}}{{3+2}}={tables.f(r[1])}$" if r[0]==4 else "错")(stock.newsvendor(3,2,[(d,p) for p,d in SCENES]))
+上一章预订波长就是它：多订一条浪费 3，少订一条要多付 $5-3=2$，临界比 $\frac{2}{3+2}=0.4$。
+需求不超过 2 的概率是 $0.3$，还不到；不超过 4 的概率是 $0.8$，够了，所以订 4 条，与切割法的结果相同。
+\textbf{该订多少取决于两种亏损之比，不取决于平均需求。}缺货的损失很大时，就该订得比平均多得多。
+
+\codefile{newsvendor}{报童问题：累计概率首次达到临界比}
+
+\subsection{什么时候订：给路上的几天留够}
+
+一年用 1200 件，按 300 个工作日算，平均每天用 4 件。下单后 9 天到货，这段时间平均要用掉 36 件。库存降到 36 件时下单行吗？
+平均数刚好够，意味着大约有一半的时候会断货。要多留一些，多出来的叫\term{safety-stock}{安全库存}。
+
+假设请求互不相干、随时可能到来，9 天的用量服从平均 36 的泊松分布。按想要的把握查分布：
+\begin{booktable}
+\input{generated/tab-reorder}
+\end{booktable}
+把握从 $90\%$ 提到 $95\%$，多存 2 件；再提到 $99\%$，又要多存 5 件。最后几个百分点总是最贵的。
+安全库存取决于两件事：到货要等多久，需求有多不稳定。想少存货，缩短到货时间往往比算得更准有用。
+
+纸面上算出 46 件，实际行不行？让计算机一件一件地模拟一万五千次进货：
+%@ [f"${100*sum(EXP['stock_runs']['随时'])/3:.1f}\\%$", f"${100*sum(EXP['stock_runs']['每天'])/3:.1f}\\%$"]
+库存一降到 46 就立刻下单，不断货的周期占 $95.6\%$，与公式一致。
+可是如果仓库每天下班时才盘点一次，就只有 $90.9\%$：等到发现时，库存往往已经低于 46，而且又过去了半天。
+\textbf{公式假定随时知道库存，执行时做不到，就得把盘点间隔也算进等待时间里。}
+
+\codefile{simstock}{仿真：随时盘点或每天盘点，不断货的周期占几成}
+
+\subsection{东西很多时，先分类}
+
+仓库里有几百种备件，不必每一种都精打细算。
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{42mm}X@{}}
+\toprule
+哪一类 & 怎样管\\\midrule
+占用资金最多的一两成 & 随时盘点，按公式算批量和再订货点\\
+中间的几成 & 定期盘点，补到一个固定的上限\\
+种类最多、花钱最少的 & 多备一些，少花心思\\
+很少用、缺了却会停网的 & 不看花钱多少，按断货的后果定安全库存\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+\begin{warningbox}
+公式里的“需求”是真正的需求，不是出库记录。断货那几天记下的用量是 0，照着它估计，会越估越少，越少越断。
+\end{warningbox}
+
+\chapterchecks{inventory}

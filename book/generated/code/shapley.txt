@@ -1,0 +1,7 @@
+def shapley(players, cost):
+    """按“先来后到”的全部次序取平均：每人分摊自己到来时新增的费用。"""
+    share, orders = {p: 0 for p in players}, list(permutations(players))
+    for order in orders:
+        for i, p in enumerate(order):
+            share[p] += cost(frozenset(order[:i + 1])) - cost(frozenset(order[:i]))
+    return {p: v / len(orders) for p, v in share.items()}

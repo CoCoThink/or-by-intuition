@@ -1,0 +1,18 @@
+def kruskal(nodes, edges):
+    """edges: {(u, v): 长度}。从短到长逐条看，两端不在同一组就选。返回 (总长, 逐条记录)。"""
+    root = {v: v for v in nodes}
+
+    def find(v):                             # 沿着“上级”找到组长
+        while root[v] != v:
+            root[v] = root[root[v]]          # 顺手把路径减半
+            v = root[v]
+        return v
+
+    total, rows = 0, []
+    for (u, v), w in sorted(edges.items(), key=lambda x: (x[1], x[0])):
+        a, b = find(u), find(v)
+        if a != b:                           # 选中，两组并成一组
+            root[b] = a
+            total += w
+        rows.append(((u, v), w, a != b))
+    return total, rows

@@ -1,0 +1,134 @@
+\chapterrule
+\section{排序：换一换相邻两件，就知道谁先谁后}
+\label{ch:sequencing}
+
+只有一台熔接机，四个任务都在等。总共要 15 小时，这个数谁也改不了；次序能改变的，是大家各等多久。
+\begin{booktable}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & 甲 & 乙 & 丙 & 丁\\\midrule
+用时（小时） & 4 & 2 & 6 & 3\\
+期限（第几小时以前） & 6 & 12 & 11 & 15\\
+重要程度（权重） & 1 & 1 & 6 & 2\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+四件任务有 $4!=24$ 种次序，二十件就有 $2.4\times10^{18}$ 种。可是许多排序问题根本不用搜索，一条规则就能排到最优。
+%@ "2.4\\times10^{18}" if 2.4e18<math.factorial(20)<2.5e18 else "错"
+发现规则的办法只有一招：\textbf{盯住相邻的两件，看交换它们是好是坏}。
+
+\subsection{大家等得最少：短的先做}
+
+设相邻的两件是先 $i$ 后 $j$，用时 $p_i$ 和 $p_j$。交换以后，前面和后面的任务都不受影响，只有这两件变了：
+$j$ 提前了 $p_i$，$i$ 推迟了 $p_j$。完成时刻之和变化 $p_j-p_i$。
+所以只要前一件比后一件长，交换就有好处。换到不能再换，就是\textbf{用时短的先做}：乙、丁、甲、丙，依次在第 2、5、9、15 小时做完，合计 31。
+按到达次序是 $4+6+12+15=37$。
+
+重要程度不同时，每件的完成时刻要乘上权重 $w$ 再相加。同样交换相邻两件，总和变化 $w_ip_j-w_jp_i$。
+它小于 0，等价于 $p_j/w_j<p_i/w_i$。于是规则变成\textbf{用时除以权重，小的先做}。
+丙要 6 小时，但权重也是 6，比值只有 1，反而排在最前。
+
+\subsection{谁也别迟太久：期限早的先做}
+
+现在换一个目标：让迟得最久的那一件尽量少迟。还是相邻两件，先 $i$ 后 $j$，而 $i$ 的期限更晚。
+交换以后，$j$ 提前，当然更好；$i$ 推迟到了 $j$ 原来的完成时刻 $C$，迟 $C-d_i$，比 $j$ 原来迟的 $C-d_j$ 还少。
+两件里较迟的那个数没有变大，所以可以一直换到\textbf{期限早的先做}。
+
+把几条规则放在一起，每一列的最好值用粗体标出：
+\begin{booktable}
+\input{generated/tab-rules}
+\end{booktable}
+\textbf{没有一条规则样样都好。}短的先做，大家平均等得最少，长任务丙却迟了 4 小时；期限早的先做，一件也不迟，完成时刻之和却是最大的之一。
+先说清要什么，再谈怎样排。
+\rerun{rules}
+
+\subsection{两道工序：让第二道不要闲着}
+
+四处断点要抢修，每处先熔接、后测试。熔接队和测试队各只有一个，同一处不能同时做两道。
+\begin{booktable}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & 甲 & 乙 & 丙 & 丁\\\midrule
+熔接（小时） & 4 & 2 & 6 & 3\\
+测试（小时） & 5 & 1 & 3 & 6\\
+\bottomrule
+\end{tabular}
+\end{booktable}
+测试队在第一处熔接完之前没有活干，后面也可能断档。怎样排，最早全部完工？
+
+\term{johnson}{Johnson 规则}只有两句话：熔接不比测试长的，按熔接时间从短到长排在前面；其余的，按测试时间从长到短排在后面。
+短熔接放在前面，测试队早早就有活干；短测试放在最后，收尾就快。
+本例前一组是丁（3）、甲（4），后一组是丙（3）、乙（1）。
+%@ [f"第 {schedule.flow_shop(REPAIRS, schedule.johnson(REPAIRS))[0]} 小时全部完工", f"要到第 {schedule.flow_shop(REPAIRS, list(REPAIRS))[0]} 小时"]
+丁、甲、丙、乙的次序在第 18 小时全部完工，按甲、乙、丙、丁则要到第 21 小时。
+
+\begin{bookfigure}{fig:johnson}{上：按到达次序，测试队断断续续，21 小时。下：按 Johnson 规则，测试队从第 3 小时起没有停过，18 小时}{两种次序下熔接队和测试队的甘特图}
+\begin{tikzpicture}[x=6mm,y=5.6mm,font=\footnotesize]
+\newcommand{\jobbar}[5]{\draw[draw=blue,fill=#5] (#2,#4) rectangle (#3,#4+.8) node[midway] {#1};}
+\foreach \y in {0,-3.1} {
+  \foreach \d in {0,3,...,21} \draw[linegray] (\d,\y+1.95)--(\d,\y-.15);
+  \node[anchor=east] at (-.2,\y+1.4) {熔接};\node[anchor=east] at (-.2,\y+.4) {测试};}
+\foreach \d in {0,3,...,21} \node[below,muted] at (\d,-3.25) {\d};
+\jobbar{甲}{0}{4}{1}{blueback}\jobbar{乙}{4}{6}{1}{white}\jobbar{丙}{6}{12}{1}{blueback}\jobbar{丁}{12}{15}{1}{white}
+\jobbar{甲}{4}{9}{0}{blueback}\jobbar{乙}{9}{10}{0}{white}\jobbar{丙}{12}{15}{0}{blueback}\jobbar{丁}{15}{21}{0}{white}
+\jobbar{丁}{0}{3}{-2.1}{white}\jobbar{甲}{3}{7}{-2.1}{blueback}\jobbar{丙}{7}{13}{-2.1}{blueback}\jobbar{乙}{13}{15}{-2.1}{white}
+\jobbar{丁}{3}{9}{-3.1}{white}\jobbar{甲}{9}{14}{-3.1}{blueback}\jobbar{丙}{14}{17}{-3.1}{blueback}\jobbar{乙}{17}{18}{-3.1}{white}
+\end{tikzpicture}
+\end{bookfigure}
+
+它也可以用相邻交换证明，只是要多分几种情况。
+再多一道工序，变成三台机器的流水线，就没有这样的规则了，问题成了 NP 难。
+
+\codefile{johnson}{Johnson 规则与两道工序的完工时刻}
+
+\subsection{几个队一起干：最长的先派}
+
+现在有两个队，能力相同，五件任务要 3、3、2、2、2 小时，每件交给一个队，不能拆开。怎样分，最早全部完工？
+听起来很简单，却是 NP 难的：把一堆数分成总和相等的两组，已经没有快速的通用办法。
+
+常用的规则是\term{lpt}{先长后短}：从最长的开始，每次交给当前最闲的队。
+%@ (lambda r: [f"{r[0]} 小时完工", f"\\lceil12/2\\rceil={r[2]}"])(schedule.longest_first([3,3,2,2,2],2))
+两队先各拿一件 3，再各拿一件 2，最后一件 2 只能加上去，7 小时完工。最好的分法是 $3+3$ 与 $2+2+2$，6 小时。
+
+7 离最优有多远，不用找到最优解也能知道。总工作量平摊到每队，再加上“最长的一件不能拆”，下界是
+\[
+\max\{\text{最长的一件},\ \lceil\text{总时长}/\text{队数}\rceil\}=\max\{3,\lceil12/2\rceil=6\}=6.
+\]
+可以证明，先长后短的结果不超过最优的 $\frac43$ 倍；$m$ 个队时更精确的倍数是 $\frac43-\frac1{3m}$，两个队时等于 $\frac76$，本例恰好取到。
+
+\begin{proofbox}[title={{\symboliconfont ★} 选读：$\frac43$ 是怎么来的}]
+看最后做完的那一件，长 $p$。它是交给最闲的队的，所以它开工之前，每个队都一直有活干，那时每队的负载不超过 $(\text{总时长}-p)/m$。
+因此完工时刻不超过 $\text{总时长}/m+(1-\frac1m)p$，前一项不超过最优值。
+
+若 $p$ 不超过最优值的 $\frac13$，合起来就是 $1+\frac13(1-\frac1m)=\frac43-\frac1{3m}$ 倍。
+若 $p$ 超过最优值的 $\frac13$，排在它前面的更长，最优方案里每队至多有两件，这种情形下先长后短本来就是最优的。
+\end{proofbox}
+
+任务越多越零碎，越容易填平。分给 3 个队，用时取 1 到 20 的随机整数，每种规模 100 次，与下界相比：
+\begin{booktable}
+\input{generated/tab-team-gaps}
+\end{booktable}
+40 件时平均只多 0.1\%，不值得再优化；6 件时偶尔会多出两成多，用整数规划或枚举更合适。
+
+\codefile{lpt}{先长后短：每次交给最闲的一队，同时给出下界}
+
+\subsection{哪些有规则，哪些没有}
+
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{60mm}X@{}}
+\toprule
+问题 & 办法\\\midrule
+一台机器，平均完成时刻最早 & 短的先做；有权重时按用时除以权重\\
+一台机器，迟得最久的尽量少迟 & 期限早的先做\\
+两道工序的流水线，最早完工 & Johnson 规则\\
+多队并行，最早完工 & NP 难；先长后短，误差有保证\\
+准备时间取决于前一件是什么 & NP 难；它就是巡回问题（\chapref{bellman-held-karp}）\\
+三道以上工序，或每件的工序次序不同 & NP 难；邻域搜索（\chapref{neighborhood-search}）、整数规划\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+分界线在哪里？相邻两件交换的好坏，\textbf{只取决于这两件自己}，就能写成一条排序规则；
+还取决于前面排了谁、后面剩多少，多半就要搜索。
+遇到新问题，先花十分钟试试相邻交换，说不定能省下几天。
+
+\chapterchecks{sequencing}

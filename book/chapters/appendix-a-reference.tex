@@ -26,21 +26,27 @@ A 到 F 的 8 条简单路：
 60 个随机点的巡回实验在边长 100 的正方形中均匀取点，距离四舍五入为整数，见 \texttt{network.random\_points}。
 文献中 NSFNET 的链路长度有多个版本，与其他论文比较时，请先核对链路表。
 
+其余例题（基站选址、工期、排队、库存等）的数据都写在各自的章里，对应的变量集中在 \texttt{network.py}，改了就能重跑。
+
 \subsection{记号}
 \begin{booktable}
 \begin{tabularx}{\linewidth}{@{}lXl@{}}
 \toprule
 记号 & 含义 & 首次出现\\\midrule
-$n,\ m$ & 节点数、边数 & 第~\ref*{ch:dijkstra}~章\\
+$n,\ m$ & 节点数、边数；在排序一章里，$m$ 是机器数 & 第~\ref*{ch:dijkstra}~章\\
 $s,\ t$ & 起点、终点 & 第~\ref*{ch:dijkstra}~章\\
 $\ell_e,\ c_e$ & 边 $e$ 的长度、费用 & 第~\ref*{ch:variables-constraints-objective}~章\\
+$s_1,\ s_2$ & 松弛变量，资源的剩余量 & 第~\ref*{ch:simplex-method}~章\\
 $O(\cdot)$ & 步数的增长量级，忽略固定倍数 & 第~\ref*{ch:dijkstra}~章\\
 $d(v)$ & 从起点到 $v$ 的当前最短距离 & 第~\ref*{ch:dijkstra}~章\\
 $h(v)$ & 从 $v$ 到终点的估计 & 第~\ref*{ch:a-star}~章\\
 $K$ & 每条业务的候选路条数 & 第~\ref*{ch:k-shortest-paths}~章\\
+$V(\cdot)$ & 从某个状态起，以后最多能得多少或最少要花多少 & 第~\ref*{ch:dynamic-programming}~章\\
 $f(S,v)$ & 访问完集合 $S$、停在 $v$ 的最短长度 & 第~\ref*{ch:bellman-held-karp}~章\\
 $\lambda$ & 罚款单价；带下标 $\lambda_e$ 时为光纤 $e$ 的价格 & 第~\ref*{ch:lagrangian-relaxation}~章\\
 $\lambda_1,\lambda_2$ & 在光网络语境中表示第 1、第 2 个波长 & 序章\\
+$\lambda,\ \mu,\ \rho$ & 排队一章专用：到达率、服务率、忙的时间占比 & 第~\ref*{ch:queueing}~章\\
+$\Gamma$ & 鲁棒优化中，最多几个数据同时变坏 & 第~\ref*{ch:stochastic-robust}~章\\
 $L(\boldsymbol\lambda)$ & 拉格朗日松弛给出的下界 & 第~\ref*{ch:lagrangian-relaxation}~章\\
 $g_e,\ \alpha_k$ & 次梯度“负载 $-W$”、第 $k$ 轮的步长 & 第~\ref*{ch:projected-dual-ascent}~章\\
 $\pi_d,\ \mu_e$ & 主问题中业务 $d$、光纤 $e$ 的对偶价格 & 第~\ref*{ch:column-generation}~章\\
@@ -50,9 +56,11 @@ $M$ & 拒绝一条业务的罚金，或足够大的常数 & 第~\ref*{ch:variabl
 \end{tabularx}
 \end{booktable}
 求和、取最小、取整等通用记号见书前的“写给谁，怎么读”。
-$\lambda$ 同时表示价格和波长，这是两个领域各自的惯例。凡是可能混淆的地方，正文都写成“波长 $\lambda_1$”或“价格 $\lambda_e$”。
+$\lambda$ 同时表示价格、波长和到达率，这是几个领域各自的惯例。凡是可能混淆的地方，正文都写成“波长 $\lambda_1$”或“价格 $\lambda_e$”。
 
+\clearpage
 \subsection{算法速查}
+\noindent\textbf{选路与光网络}
 \begin{booktable}
 \begin{tabularx}{\linewidth}{@{}p{33mm}p{38mm}Xl@{}}
 \toprule
@@ -70,7 +78,32 @@ Bellman–Held–Karp & $O(k^22^k)$，内存 $O(k2^k)$ & $k$ 个必经点，允�
 2-opt & 每遍 $O(n^2)$ & 距离对称时每个邻居 $O(1)$ & \ref{ch:neighborhood-search}\\
 KSP 首次命中 & 每业务 $O(K\times\text{跳数})$ & 掩码不超过一个机器字 & \ref{ch:ksp-pipeline}\\
 分层图内核 & 状态 $nW$；标签最坏指数 & 对一条业务、在当前占用下精确 & \ref{ch:layered-search}\\
-并查集 & 每次操作近似 $O(1)$ & 只支持合并；不连通则必无解 & \ref{ch:layered-search}\\
+并查集 & 每次操作近似 $O(1)$ & 只支持合并；不连通则必无解 & \ref{ch:minimum-spanning-tree}、\ref{ch:layered-search}\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+\noindent\textbf{其他运筹问题}
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{33mm}p{38mm}Xl@{}}
+\toprule
+算法 & 时间 & 前提与说明 & 章\\\midrule
+单纯形法 & 实际很快，最坏指数 & 线性规划；同时给出影子价格 & \ref{ch:simplex-method}\\
+内点法 & 几十步，每步解一个方程组 & 线性规划和凸问题 & \ref{ch:nonlinear-programming}\\
+分支定界、割平面 & 最坏指数 & 整数规划；随时可停，给出间隙 & \ref{ch:integer-programming}、\ref{ch:cutting-planes}\\
+Kruskal、Prim & $O(m\log n)$ & 最小生成树；贪心就是最优 & \ref{ch:minimum-spanning-tree}\\
+最大流（广度优先增广） & $O(nm^2)$ & 同时得到最小割 & \ref{ch:max-flow-min-cut}\\
+逐次最短路 & 每送一批一次最短路 & 最小费用流、运输 & \ref{ch:transportation-assignment}\\
+匈牙利算法 & $O(n^3)$ & 一人一事的指派 & \ref{ch:transportation-assignment}\\
+关键路径 & $O(n+m)$ & 先后关系不成圈；资源不限 & \ref{ch:project-planning}\\
+排序规则 & $O(n\log n)$ & 单机或两道流水工序；多机时只是近似 & \ref{ch:sequencing}\\
+背包的动态规划 & $O(\text{件数}\times\text{容量})$ & 伪多项式，容量为整数 & \ref{ch:dynamic-programming}\\
+Frank–Wolfe & 每轮每业务一次最短路 & 凸的拥挤代价，附带下界 & \ref{ch:nonlinear-programming}\\
+L 形切割法 & 每轮解一个主问题 & 两阶段随机规划，情形可以并行 & \ref{ch:stochastic-robust}\\
+经济订货批量 & 公式 & 需求均匀 & \ref{ch:inventory}\\
+Erlang B 递推 & $O(W)$ & 没有等待席；只与平均时长有关 & \ref{ch:queueing}\\
+值迭代 & 每轮扫一遍状态与行动 & 折扣小于 1 & \ref{ch:markov-decision}\\
+矩阵博弈 & 一个线性规划 & 两人零和 & \ref{ch:matrix-games}\\
 \bottomrule
 \end{tabularx}
 \end{booktable}

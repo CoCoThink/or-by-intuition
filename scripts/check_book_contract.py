@@ -46,8 +46,10 @@ for name, slug in zip(chapters, slugs):
     need(len(re.findall(r'\\section\{', t)) == 1, f'{name}：应当只有一个 \\section')
     need(f'\\label{{ch:{slug}}}' in t, f'{name}：缺少标签 ch:{slug}')
     need(t.count('\\chapterchecks{') == 1 and f'\\chapterchecks{{{slug}}}' in t, f'{name}：应有且只有一个 \\chapterchecks{{{slug}}}')
-    need(re.search(r'第\s*\d+\s*章', t) is None, f'{name}：写死了章号，请用 \\chapref')
     need(f'\\mapchapter{{{slug}}}' in parts, f'part-maps.tex：地图里没有 {slug}')
+for name, t in {**text, **{f'exercises/{k}': v for k, v in exercises.items()}, 'part-maps': parts}.items():
+    need(re.search(r'第\s*\d+\s*章', t) is None, f'{name}：写死了章号，请用 \\chapref')
+    need(re.search(r'第[一二三四五六七八九十]+部分', t) is None, f'{name}：写死了部分号，请用 \\partref')
 
 # 3. 练习：每章一个文件，附录 C、D 都列出，至少两道自测、两道练习
 want = {'prologue', *slugs}
@@ -64,9 +66,11 @@ for name, macro in [('appendix-c-exercises', 'listbank'), ('appendix-d-solutions
 labels = Counter(re.findall(r'\\label\{([^}#]+)\}', everything))
 labels.update(f'term:{k}' for k in re.findall(r'\\term\{([^}]+)\}', everything))
 labels.update(re.findall(r'\\begin\{bookfigure\}\{([^}]+)\}', everything))
+labels.update(f'part:{k}' for k in re.findall(r'\\partentry\{([^}]+)\}', parts))
 need(all(v == 1 for v in labels.values()), f'重复的标签：{[k for k, v in labels.items() if v > 1]}')
 used = set(re.findall(r'\\(?:eq|page|name)?ref\*?\{([^}#]+)\}', everything))
 used |= {f'ch:{s}' for s in re.findall(r'\\(?:chapref|mapchapter)\{([^}]+)\}', everything)}
+used |= {f'part:{s}' for s in re.findall(r'\\partref\{([^}]+)\}', everything)}
 need(used <= set(labels), f'引用了不存在的标签：{sorted(used - set(labels))}')
 for fig in (k for k in labels if k.startswith('fig:')):
     need(len(re.findall(rf'\\begin\{{bookfigure\}}\{{{fig}\}}', everything)) == 1, f'{fig}：图应使用 bookfigure')

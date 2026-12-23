@@ -1,0 +1,19 @@
+def two_phase(c, A, b, bland=False):
+    """常数有负数时，先求“最少欠多少” x0，欠 0 才有解。返回 (目标行, 各行) 或 None。"""
+    goal, rows = dictionary(c, A, b)
+    worst = min(rows, key=lambda v: rows[v][1])
+    if rows[worst][1] < 0:
+        for r in rows.values():
+            r['x0'] = Q(1)                   # 每条约束都允许先欠 x0
+        owe = {1: Q(0), 'x0': Q(-1), **{v: Q(0) for v in goal if v != 1}}
+        pivot(owe, rows, 'x0', worst)        # 欠得最多的一行换出去，常数就都不为负了
+        simplex(owe, rows, bland)
+        if owe[1] < 0:
+            return None
+        if 'x0' in rows:                     # x0 等于 0 却还在基里，换出去
+            pivot(owe, rows, next(v for v, k in rows['x0'].items() if v != 1 and k), 'x0')
+        for r in rows.values():
+            del r['x0']
+        goal = rewrite(goal, rows)
+    simplex(goal, rows, bland)
+    return goal, rows

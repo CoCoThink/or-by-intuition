@@ -1,0 +1,9 @@
+def greedy_cover(reach, fee):
+    """reach[u]：在 u 设站能管到的城市。每次选平均最便宜的。返回 (总费用, 依次选的站)。"""
+    left, chosen = set().union(*reach.values()), []
+    while left:
+        useful = [u for u in reach if reach[u] & left]
+        u = min(useful, key=lambda u: fee[u] / len(reach[u] & left))
+        chosen.append(u)
+        left -= reach[u]
+    return sum(fee[u] for u in chosen), chosen

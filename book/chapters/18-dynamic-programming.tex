@@ -1,0 +1,127 @@
+\chapterrule
+\section{动态规划：把一个大决定拆成一串小决定}
+\label{ch:dynamic-programming}
+
+从 A 到 F，要先选 B 或 C，再选 D 或 E，最后到 F。
+把每一步的选择连乘起来，路的条数随步数成倍增加；可是到了 B 以后该怎么走，与当初怎样来到 B 没有关系。
+抓住这一点，成倍增加的计算就变成一步加一步。这个想法后面会用到很多次，本章用三个小例子把它讲透。
+
+\subsection{从终点往回问}
+
+把六座城市按先后排成四个阶段：A｜B、C｜D、E｜F。从终点往回，给每座城市标上“从这里到 F 还要走多远”：
+\begin{itemize}
+\item D 只能直达 F，标 4；E 标 3。
+\item B 可以去 D 或 E：$\min(6+4,\ 6+3)=9$，去 E。
+\item C 可以去 D 或 E：$\min(7+4,\ 5+3)=8$，去 E。
+\item A 可以去 B 或 C：$\min(3+9,\ 6+8)=12$，去 B。
+\end{itemize}
+%@ (lambda b: f"最短 {b['A'][0]}" if [b[v][0] for v in 'DEBC']==[4,3,9,8] else "错")(dp.backward(L, ['A','BC','DE','F']))
+沿着标出的下一站往前走，A–B–E–F，最短 12。
+
+\begin{bookfigure}{fig:stages}{圆圈上方是从该城市到 F 的最短长度；粗线是每座城市的最好选择}{按四个阶段排列的六城网，标出倒推得到的数值}
+\begin{tikzpicture}[x=26mm,y=11mm]
+\foreach \v/\x/\y in {A/0/0,B/1/1,C/1/-1,D/2/1,E/2/-1,F/3/0} \coordinate (\v) at (\x,\y);
+\draw[fiber] (A)--(C) (B)--(D) (C)--(D);
+\draw[hot,->] (A)--($(A)!.86!(B)$);\draw[hot,->] (B)--($(B)!.9!(E)$);\draw[hot,->] (C)--($(C)!.87!(E)$);
+\draw[hot,->] (D)--($(D)!.86!(F)$);\draw[hot,->] (E)--($(E)!.86!(F)$);
+\foreach \u/\v/\w/\q in {A/B/3/.5,A/C/6/.5,B/D/6/.5,B/E/6/.27,C/D/7/.27,C/E/5/.5,D/F/4/.5,E/F/3/.5}
+  \path (\u)--(\v) node[weight,pos=\q] {\w};
+\foreach \v/\d in {A/12,B/9,C/8,D/4,E/3,F/0} \node[city,label={[font=\footnotesize\bfseries,text=datacolor]above:\d}] at (\v) {\v};
+\end{tikzpicture}
+\end{bookfigure}
+
+一般写法是：令 $V(v)$ 为从 $v$ 到终点的最短长度，则
+\begin{equation}
+V(v)=\min_{u}\big[\ell_{vu}+V(u)\big],\qquad V(\mathrm F)=0.
+\label{eq:bellman}
+\end{equation}
+方括号里是两部分：眼前这一步的代价，加上以后最好的代价。
+“以后最好的代价”已经算好存在表里，直接查。这就是\term{dp}{动态规划}。
+
+设有 $k$ 个阶段，每个阶段 $m$ 座城市。全部路线有 $m^k$ 条，动态规划只要看 $k\times m^2$ 根光纤。
+$m=k=10$ 时，前者是一百亿，后者是一千。
+
+\codefile{backward}{分阶段倒推：先算离终点近的}
+
+\subsection{状态里该装什么}
+
+表格能成立，靠的是一句话：\textbf{不管怎样来到 B，从 B 往后的最好走法都一样。}
+B 就是一个\term{state}{状态}：对今后的决定来说，过去发生的一切，只需要记住“现在在 B”。
+
+加一条要求，这句话可能就不成立了。若全程不能超过 13，那么到了 E，已经走了 9 还是 11，今后能不能走就不同。
+“在 E”装不下这个差别，状态要改成“在 E，已走 9”。
+所以设计状态只有一个标准：\textbf{凡是会影响今后的，都要记；不影响的，一律不记。}
+少记了，答案会错；多记了，表会大得算不动。
+
+后面几章的难题，差别几乎都在状态上：
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{58mm}Xl@{}}
+\toprule
+问题 & 状态 & 章\\\midrule
+最短路 & 在哪座城市 & \ref{ch:dijkstra}\\
+长度有上限，费用最低 & 在哪座城市，已花多少，已走多长 & \ref{ch:multi-label}\\
+必须经过若干城市 & 在哪座城市，去过哪些 & \ref{ch:bellman-held-karp}\\
+每月进多少货 & 第几个月，库存多少 & \ref{ch:inventory}\\
+这一单接还是不接 & 现在占用了几个波长 & \ref{ch:markov-decision}\\
+沿途用同一个波长 & 在哪座城市，用哪个波长，本段走了多长 & \ref{ch:layered-search}\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+
+\subsection{背包：一格一格地填表}
+
+没有“路”的问题，也可以分成一步一步。再看\chapref{cutting-planes}的例子：10 格频隙，业务 a、b、c、d 宽 6、5、5、3，收益 10、8、7、4，每条要么装，要么不装。这叫\term{knapsack}{背包问题}。
+
+按收益密度从高到低装：a 每格 $1.67$，先装；剩 4 格，b 和 c 都放不下，装 d，合计 14。它不是最优的。
+
+分阶段来：依次看 a、b、c、d，每次决定装不装。影响今后的只有一件事，还剩几格。
+令 $V_i(r)$ 为“只看前 $i$ 条、有 $r$ 格可用”时的最大收益，
+\[
+V_i(r)=\max\big[\underbrace{V_{i-1}(r)}_{\text{不装第 }i\text{ 条}},\ \underbrace{V_{i-1}(r-\text{宽}_i)+\text{收益}_i}_{\text{装}}\big].
+\]
+\begin{booktable}
+\input{generated/tab-knapsack}
+\end{booktable}
+看“看到 a、b、c”那一行的最后一格：不装 c，照抄上一行的 10；装 c，用掉 5 格，剩 5 格的最好收益是 8，合计 $8+7=15$。取大的，15。
+%@ f"最大收益 {dp.knapsack(*zip(*CALLS.values()), SLOTS)[0]}"
+右下角就是答案，最大收益 15。再倒着看哪一步的数字变了，就知道装的是 b 和 c。
+\rerun{knapsack}
+
+\codefile{knapsack}{背包：填表，再倒推装了哪些}
+
+表有 $4\times11$ 格，一般是“条数 $\times$ 格数”。看上去很快，但格数是一个\textbf{数值}：把频隙从 10 格换成一千万个更细的单位，表就大一百万倍，问题本身却没有变复杂。
+这种与数值大小成正比的时间界叫\term{pseudo-polynomial}{伪多项式}。数值不大时非常实用，数值很大时就要先把单位放粗。
+
+\subsection{分配：边际收益不递减，贪心就会错}
+
+4 个新波长要分给甲、乙、丙三根光纤。各分到几个，能多收多少：
+\begin{booktable}
+\input{generated/tab-gains}
+\end{booktable}
+一个一个地分，每次给当前多收得最多的：先给丙（$+4$），再给甲（$+3$），再给甲（$+4$），最后一个给谁都只多 1，合计 $4+3+4+1=12$。
+
+动态规划依次考虑三根光纤，状态是“还剩几个波长”：
+%@ (lambda r: f"合计 {r[0]}" if r==(15,(0,3,1)) else "错")(dp.allocate(list(tables.GAINS.values()),4))
+最好的分法是乙 3 个、丙 1 个，合计 15。
+贪心漏掉了乙，因为乙的前两个波长几乎没有收益，第三个才一下子多出 9（例如够开一条宽业务了）。
+
+如果每根光纤都是“多给一个，多收的越来越少”，贪心就一定对，不需要填表。
+\textbf{先检查边际收益是否递减，再决定用哪一种。}这与\chapref{binary-modeling}“越买越贵不用开关”是同一条分界线。
+
+\subsection{写动态规划的四个步骤}
+
+\begin{enumerate}
+\item \textbf{分阶段。}把决定排成一串：先选谁，后选谁。阶段不一定是时间，可以是“看到第几条业务”。
+\item \textbf{定状态。}问自己：走到这一步，过去的哪些信息会影响今后？只记这些。
+\item \textbf{写递推。}眼前的代价，加上下一个状态的最好值；再写清边界。
+\item \textbf{留线索。}每一格都记下是哪个选择取到的，最后才能倒推出方案。
+\end{enumerate}
+拿不准时，用三五个对象的小例子穷举对照。递推写错，答案往往只差一点点，肉眼看不出来。
+
+\begin{warningbox}
+状态是相乘的。记一座城市有 $n$ 种，再记去过哪些就乘上 $2^n$，再记波长就乘上 $W$。
+这叫\term{dimension}{维数灾难}，是动态规划最大的敌人。
+对付它有三个办法：用支配关系丢掉没用的状态（\chapref{multi-label}），用下界剪掉没希望的状态（\chapref{lagrangian-relaxation}），或者先放松一部分信息，需要时再收紧（\chapref{layered-search}）。
+\end{warningbox}
+
+\chapterchecks{dynamic-programming}

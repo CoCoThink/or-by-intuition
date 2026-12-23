@@ -1,0 +1,136 @@
+\chapterrule
+\section{排队：波长还没用满，为什么已经有人被拒绝？}
+\label{ch:queueing}
+
+前面的业务都是事先列好的。真实的网络里，请求随时到来，用一阵就走。
+平均下来一根光纤只用了一半的波长，客户却抱怨常常开不通。这不是算法的错，而是\textbf{波动}的错：请求不会排好队均匀地来。
+本章估算要等多久、有多大可能被拒绝，再用仿真核对，最后回到 NSFNET 上看选路能帮多少忙。
+
+\subsection{先用手推算八个请求}
+
+只有一个波长，请求按到达次序占用，没轮到的就等。时间单位是分钟：
+\begin{booktable}
+\input{generated/tab-waits}
+\end{booktable}
+规则只有一条：\textbf{开始时刻等于“自己到达”和“前一个结束”中较晚的那个}。
+%@ (lambda r: [f"忙了 {sum(SERVE)} 分钟", f"平均等 {sum(s-a for (s,_),a in zip(r,ARRIVE))/8:.3f} 分钟"])(queues.waits(ARRIVE,SERVE))
+16 分钟里波长忙了 13 分钟，还闲着 3 分钟，可是有五个请求要等，平均等 0.875 分钟。
+请求一阵挤着来，一阵又没人来，闲着的时间没法存起来留给忙的时候用。
+\rerun{waits}
+
+\codefile{lindley}{一个窗口、先来先服务：逐个推算开始与结束}
+
+图~\ref{fig:little} 画出每一刻系统里有几个请求，包括正在占用的和等着的。
+阴影的总面积是 20，它有两种读法。横着看，除以 16 分钟，系统里平均有 $20/16=1.25$ 个；
+竖着看，它是每个请求停留时间的总和，除以 8 个请求，每个平均停留 $20/8=2.5$ 分钟。
+而请求平均每分钟来 $8/16=0.5$ 个。三个数之间有一个关系：
+%@ (lambda t: f"$1.25=0.5\\times2.5$" if t==20 else "错")(sum(e-a for (_,e),a in zip(queues.waits(ARRIVE,SERVE),ARRIVE)))
+$1.25=0.5\times2.5$。
+
+\begin{bookfigure}{fig:little}{每一刻系统里的请求数。阴影面积既是“人数按时间累计”，也是“每人停留时间之和”}{阶梯图：16 分钟内系统中的请求数，总面积 20}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=120mm,height=42mm,xmin=0,xmax=16.6,ymin=0,ymax=2.7,xlabel={时刻（分钟）},ylabel={请求数},xtick={0,2,...,16},ytick={0,1,2}]
+\addplot[fill=blueback,draw=blue,line width=1.1pt] coordinates {(0,0)(0,1)(1,1)(1,2)(6,2)(6,1)(7,1)(7,0)(8,0)(8,1)(9,1)(9,2)(11,2)(11,1)(12,1)(12,0)(14,0)(14,1)(16,1)(16,0)} \closedcycle;
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+\[
+\textbf{系统里的平均个数}=\textbf{到达的快慢}\times\textbf{平均停留时间}.
+\]
+这叫\term{little}{Little 公式}。它不问请求怎样来、怎样排，只要长期来看进得来也出得去，就成立。知道其中两个，第三个就不用再量。
+
+\subsection{忙到九成，队伍已经很长}
+
+多数时候没有逐个请求的记录，只知道平均来得多快、占用多久。最常用的假设有两条：
+请求互不相干，任何一刻都同样可能到来，叫\term{poisson}{泊松到达}；占用时间长短不一，已经用了多久并不影响还要用多久。
+满足这两条、只有一个窗口的，叫 \term{mm1}{M/M/1 排队}。
+
+设到达率是 $\lambda$，每单位时间能处理完 $\mu$ 个，忙的时间占比就是 $\rho=\lambda/\mu$。
+看系统里有 $n$ 个和有 $n+1$ 个这两种状态：长期来看，从 $n$ 升到 $n+1$ 的次数，与从 $n+1$ 降到 $n$ 的次数相等。
+升的快慢是 $\lambda p_n$，降的快慢是 $\mu p_{n+1}$，所以 $p_{n+1}=\rho\,p_n$，每多一个，可能性就打一次折扣。
+全部加起来等于 1，得 $p_n=(1-\rho)\rho^n$，平均个数是
+\begin{equation}
+L=\sum_nn\,p_n=\frac{\rho}{1-\rho}.
+\label{eq:mm1}
+\end{equation}
+\begin{booktable}
+\input{generated/tab-busy}
+\end{booktable}
+从 $50\%$ 忙到 $80\%$，多了 3 个；从 $95\%$ 到 $99\%$，多了 80 个。\textbf{越接近满负荷，每多用一点，代价就大得多。}
+留出的空闲不是浪费，它是用来吸收波动的。利用率超过 $100\%$ 时，队伍会无限变长，根本没有平均数可言。
+
+\subsection{合在一起排，比分开排好}
+
+两个波长，各有八成时间在忙。如果分给两个部门，各排各的队，每个请求平均等 4 个占用时长。
+%@ [f"只等 {queues.mean_wait(2,1.6):.2f} 个", f"平均等 {queues.mean_wait(1,.8):.0f} 个"]
+如果合在一起，谁空了谁接（M/M/2，两个窗口），平均只等 1.78 个。
+总的活和总的能力都没变，差别在于：分开时会出现这边排着队、那边闲着的情形，合起来就不会。
+银行改成一条队、多个窗口，道理相同。\textbf{共用能互相填补波动。}\chapref{regenerators-and-ports}的共享保护也用到这一点：不会同时启用的备用资源，几条业务合用一份就够。
+
+\subsection{没有地方等：来晚了就被拒绝}
+
+光路请求一般不排队：开不通，客户就走了。设一根光纤有 $W$ 个波长，不许等待。
+\textbf{负载} $a$ 是“到达率 $\times$ 平均占用时间”，也就是波长要多少有多少时，平均同时占用几个。
+还是用升降相等：从占用 $n$ 个升到 $n+1$ 个的快慢是 $\lambda$，降的快慢是 $(n+1)\mu$，所以 $p_{n+1}=\frac a{n+1}p_n$。
+全满的那个概率 $p_W$ 就是请求被拒绝的比例：
+\begin{equation}
+B(W,a)=\frac{a^W/W!}{\sum_{n=0}^{W}a^n/n!}.
+\label{eq:erlang}
+\end{equation}
+这叫 \term{erlang}{Erlang B 公式}，一百多年前为电话交换机而写。被拒的比例叫\term{blocking}{阻塞率}。
+
+让负载始终是波长数的一半：
+\begin{booktable}
+\input{generated/tab-erlang}
+\end{booktable}
+只有 1 个波长时，三分之一的请求被拒；有 16 个时只剩约 $0.5\%$。同样是“一半的负载”，规模越大越不容易同时撞上。
+反过来，要把阻塞率压到 $1\%$ 以内，各种负载至少要配几个波长：
+\begin{booktable}
+\input{generated/tab-erlang-need}
+\end{booktable}
+负载是 1，要 5 个，平均只有两成在用；负载是 64，要 79 个，利用率能到八成。
+规划容量时，\textbf{小链路要留得宽，大链路可以跑得满}。
+
+\codefile{erlang}{Erlang 公式：从 0 个波长起，一个一个加，不必算阶乘}
+
+\subsection{公式靠得住吗？仿真一遍}
+
+公式假定占用时间忽长忽短、没有规律。实际上可能很整齐，结论还成立吗？
+\term{simulation}{离散事件仿真}不需要假设：按时间次序处理一件件事，请求到了、占用结束了，记下结果，重复几十万次再平均。
+\begin{booktable}
+\input{generated/tab-queue-check}
+\end{booktable}
+没有等待席时，占用时间整不整齐，被拒的比例都一样，这是 Erlang 公式的一个罕见的优点：只与平均时长有关。
+可以排队时就不同了：时长固定，等待只有一半。\textbf{等待来自两种波动，来的时刻和占用的长短，消掉一种，就少等一半。}
+更一般地，用标准差除以平均值衡量时长的波动，记作 $c$。只有一个窗口时，平均等待是 M/M/1 的 $\frac{1+c^2}2$ 倍：M/M/1 的时长 $c=1$，时长固定时 $c=0$。
+
+\codefile{simulate}{离散事件仿真：堆里放“谁在什么时候结束”}
+
+\subsection{放到整张网上：多备几条路，能救回多少}
+
+在 NSFNET 上让请求随到随走，每根光纤 16 个波长，端点随机抽取。每次先看最短路上有没有从头到尾都空闲的波长，没有就看下一条候选路，都没有就拒绝：
+\begin{booktable}
+\input{generated/tab-blocking}
+\end{booktable}
+先看前两行。公式把每根光纤单独套用式~\eqref{eq:erlang}，再按上下游的拒绝率打折，与仿真相差不到半个百分点，不到十分之一秒就能算出来，适合粗选方案。
+%@ "相差不到半个百分点" if max(abs(r['formula']-r['convert']) for r in EXP['blocking'])<.005 else "错"
+
+再看第二、三行。同样只走最短路，要求从头到尾同一个波长，拒绝就多一些，这是波长一致的代价。
+%@ [f"从 {100*EXP['blocking'][0]['k1']:.1f}\\% 降到 {100*EXP['blocking'][0]['k5']:.2f}\\%", f"从 {100*EXP['blocking'][4]['k1']:.0f}\\% 降到 {100*EXP['blocking'][4]['k5']:.0f}\\%"]
+可是只要多备几条候选路，这个代价就补回来了，而且绰绰有余。网比较空时，5 条候选路把阻塞率从 1.5\% 降到 0.04\%；
+网很挤时，也能从 27\% 降到 18\%。负载越高，绕路的好处越小，因为绕路的光路多占了几根光纤，挤掉了后来的人。
+
+\begin{warningbox}
+仿真有三件事容易做错。
+\begin{itemize}
+\item 开头网络是空的，结果偏乐观。先跑一段不计入统计，等它到了常态再开始数。
+\item 比较两种方法时，用同一串随机请求，差别才来自方法本身。
+\item 阻塞率是万分之一时，一万个请求里平均只有 1 个被拒，这种结果不能信。要么多跑，要么换专门估计稀有事件的办法。
+\end{itemize}
+\end{warningbox}
+
+\chapterchecks{queueing}
+
+\par\smallskip
+来者不拒，波长被便宜的请求占满，贵的请求来了反而没有位置。眼前这一单该不该接？下一章专门回答。

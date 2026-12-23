@@ -1,0 +1,241 @@
+\chapterrule
+\section{分层图路线：不备候选，边看占用边搜}
+\label{ch:layered-search}
+
+KSP 路线先定候选，后看占用。候选全被堵住时，它只能说“放不下”。
+这一章反过来：不准备候选，业务来了，就在\textbf{当前空闲的网络}里直接搜索，波长、长度上限、中途再生一起考虑。
+这样做有一个明确的好处：\textbf{对这一条业务，有路就一定能找到，而且找到的是最好的一条。}
+
+整条路线分成两半：\textbf{内核}为一条业务做精确搜索，\textbf{外围}用其他工具处理全网的问题。
+内核用到三件工具：\textbf{分层图}，每个波长一层；\textbf{多标签}，每个状态保留多张互不支配的标签；\textbf{A*}，用长度下界引导搜索。
+后两件前面已经学过，新的只有第一件。各自的出处见附录~\ref*{app:sources}。
+
+\subsection{四条候选，一条也用不了}
+
+六城网里已有三处占用：A–B 的 $\lambda_1$，B–E 的 $\lambda_2$，B–D 的 $\lambda_2$。
+现在要开一条 A 到 F 的光路，信号不经再生最多走 13。
+\begin{booktable}
+\input{generated/tab-layered-candidates}
+\end{booktable}
+经 B 的两条没有处处空闲的波长；经 C 的两条波长倒是空着，却太长。KSP 路线到此为止。
+\rerun{layered-candidates}
+
+但是 B 和 E 两座城市装有\term{regen}{再生器}：信号在那里转成电信号，重新发出，
+距离从 0 开始重新计算，还可以顺便换一个波长，每次的代价相当于多走 1。
+A 到 B 用 $\lambda_2$，在 B 再生并换成 $\lambda_1$，再经 E 到 F，应该可行。怎样让算法自己找到它？
+
+\subsection{分层：把波长变成楼层}
+
+把网络复制成两份，$\lambda_1$ 一层、$\lambda_2$ 一层，每层只画该波长空闲的光纤。同一层里走，波长自然不变。
+装有再生器的城市在两层之间架一座楼梯，走楼梯的代价是 1。
+
+\begin{bookfigure}{fig:layers}{分层图。每层只保留该波长空闲的光纤，竖线是再生器提供的换层；粗线是找到的路}{上下两层六城网，B 和 E 处有竖直连线}
+\begin{tikzpicture}[x=13.5mm,y=8mm,>=stealth]
+% 每层按透视画成平行四边形：(x, y) -> (x + 0.3y, 0.6y)，楼梯因此不会穿过别的城市
+\foreach \l/\s/\col in {1/0/blue,2/3.5/purple}{
+ \begin{scope}[shift={(0,\s)}]
+  \fill[paper] (-.9,-.45)--(8.3,-.45)--(10,2.85)--(.8,2.85)--cycle;
+  \coordinate (A\l) at (.6,1.2);\coordinate (B\l) at (3.2,2.4);\coordinate (C\l) at (2,0);
+  \coordinate (D\l) at (7.2,2.4);\coordinate (E\l) at (6,0);\coordinate (F\l) at (8.6,1.2);
+  \node[font=\footnotesize\bfseries,text=\col,anchor=west] at (-.6,-.1) {$\lambda_{\l}$ 层};
+ \end{scope}}
+\draw[linegray,line width=2pt] (A1)--(C1) (B1)--(D1) (B1)--(E1) (C1)--(D1) (C1)--(E1) (D1)--(F1) (E1)--(F1);
+\draw[linegray,line width=2pt] (A2)--(B2) (A2)--(C2) (C2)--(D2) (C2)--(E2) (D2)--(F2) (E2)--(F2);
+\draw[muted,densely dashed,line width=1pt] (E2)--(E1);
+\draw[datacolor,line width=2.6pt] (A2)--(B2);
+\draw[datacolor,line width=2.2pt,densely dashed,->] (B2)--([yshift=3.6mm]B1);
+\draw[datacolor,line width=2.6pt] (B1)--(E1)--(F1);
+\foreach \l in {1,2}\foreach \n in {A,B,C,D,E,F}
+ \node[circle,draw=ink,fill=white,line width=.9pt,minimum size=6.2mm,inner sep=0pt,font=\footnotesize\sffamily\bfseries] at (\n\l) {\n};
+\end{tikzpicture}
+\end{bookfigure}
+
+于是“波长一致”不再是一条额外的约束，它变成了图的形状。
+状态从“城市”变成\textbf{（城市，波长）}，和\chapref{bellman-held-karp-worked}里的（城市，清单）是同一种做法。
+
+\subsection{多标签：便宜的和“还能走得远”的都要留}
+
+每张标签记两项：\textbf{（累计代价，本段已走长度）}。沿光纤走，两项都增加；再生时，代价加 1，本段长度清零。
+例如到达 $(B,\lambda_2)$ 时标签是 $(3,3)$；在 B 再生一次变成 $(4,0)$。前者便宜，但本段最多还能走 $13-3=10$；后者贵 1，却又能走满 13。
+同一个状态上，花了钱再生的标签代价高、余量足；没再生的便宜、余量少，谁也不支配谁，所以都要保留。
+支配、保留、丢弃的规则与\chapref{multi-label}完全相同。
+
+\subsection{边查占用边搜，用 A* 引导}
+
+扩展标签时，查一次占用表，看这一层的这根光纤是否空闲；再检查本段长度是否超过 13。
+堆的键是“累计代价 $+$ 到 F 的最短长度”。不论占用怎样，剩下的路不会比空网里的最短路更短，所以这个估计不会高估。
+
+\begin{booktable}
+\input{generated/tab-layered}
+\end{booktable}
+
+\noindent\textbf{第 1、2 步。}从 A 的两层同时出发。$\lambda_1$ 层里 A–B 被占，只能去 C；$\lambda_2$ 层可以去 B。
+
+\noindent\textbf{第 3 步。}到达 $(B,\lambda_2)$。这一层里 B–D、B–E 都被占，光纤走不通，只能再生：生成 $(B,\lambda_1)$ 和 $(B,\lambda_2)$，代价 4，本段长度归零。
+
+\noindent\textbf{第 4 至 7 步。}从 $(B,\lambda_1)$ 走到 $(E,\lambda_1)$，再到 $(F,\lambda_1)$，代价 13，停止。
+
+%@ (lambda r: f"代价 {r[0]}")(layered_route(L,tables.layered_state(),W,'A','F',13,('B','E'),1))
+得到的方案是 A–B（$\lambda_2$），B–E–F（$\lambda_1$）：长 12，再生一次。经 C 的标签键值都不小于 14，没有机会展开。
+如果没有再生器，搜索会把两层走遍，然后报告无解，这个结论也是可靠的。
+\rerun{layered}
+
+\subsection{走过的城市要不要记？先放松，再收紧}
+
+光路不应两次经过同一座城市。没有再生时不必操心：绕圈只会更长，去掉圈就更好。
+有了再生，圈里可能藏着一次“清零”，去掉它，长度又会超限。看一张四座城市的小网，只有一个波长，信号最多走 6，只有 M 能再生：
+
+\begin{bookfigure}{fig:layer-trap}{四城陷阱。S–V–T 长 7，超过 6，必须去 M 再生一次}{四座城市 S、V、M、T，边长分别为 S–V 3、S–M 5、V–M 1、V–T 4}
+\begin{tikzpicture}[x=13mm,y=9mm]
+\coordinate (S) at (0,1);\coordinate (V) at (3,2);\coordinate (M) at (3,0);\coordinate (T) at (6.4,2);
+\draw[linegray,line width=2pt] (S)--(V) (V)--(M);
+\draw[datacolor,line width=2.6pt] (S)--(M)--(V)--(T);
+\path (S)--(V) node[weight,pos=.5] {3} (S)--(M) node[weight,pos=.5] {5} (V)--(M) node[weight,pos=.5] {1} (V)--(T) node[weight,pos=.5] {4};
+\foreach \n in {S,V,M,T} \node[city] at (\n) {\n};
+\node[font=\footnotesize,text=muted,anchor=west] at (3.4,0) {可再生，代价 1};
+\end{tikzpicture}
+\end{bookfigure}
+
+最稳妥的办法是在标签里记下走过的全部城市，但这样一来，走法稍有不同的标签就互不支配，数量会成倍增加。
+更省的办法是\textbf{先允许走回头路，再检查答案}：
+\begin{booktable}
+\input{generated/tab-trap}
+\end{booktable}
+\rerun{trap}
+
+核对两个代价。S–V–M–V–T：前两段长 $3+1=4$，在 M 再生（代价 1），后两段长 $1+4=5$，两段都不超过 6，总代价 $4+1+5=10$。
+S–M–V–T：先走 5，在 M 再生，再走 $1+4=5$，总代价 $5+1+5=11$。
+
+第 1 轮的答案在 V 走了回头路，不能用。但它有价值：合法的光路在第 1 轮里全都允许走，10 是在更大的范围里取到的最小值，所以\textbf{10 是下界}。
+第 2 轮只把 V 标为“要紧”，不许重复经过。得到的光路合法，代价 11；它又是这一轮松弛问题的最优值，所以就是真正的最优解。
+这叫\term{dssr}{递减状态空间松弛}，与分支定界、拉格朗日松弛是同一个套路：放松，得到界；合法就停，不合法就只收紧出问题的地方。
+
+\codefile{layeredroute}{外层：放松、检查、收紧}
+
+每一轮至少多标记一座城市，轮数不会超过城市数；实验中最多 3 轮。
+若某一轮放松后仍然无解，原问题必定无解。所以“放不下”这个回答同样可靠。
+
+内层就是分层图上的多标签搜索。标签第三项记录走过的城市，支配时只比较其中要紧的和必经的：
+\codefile{layersearch}{内层：在分层图上保留多张标签}
+
+\begin{warningbox}
+常见的错误写法：扩展时跳过走过的城市，支配时却只比较代价和长度。
+两条规则不配套，会丢掉唯一可行的标签。在四城小网上，它报告无解。章末练习请你手工走一遍。
+\end{warningbox}
+
+\subsection{必经城市和主备分离，也放进同一次搜索}
+
+\noindent\textbf{必经城市。}把\chapref{bellman-held-karp-worked}的清单并入标签：旧标签要支配新标签，除了代价和长度不差，走过的必经城市也不能少。
+清单没有走完，到了终点也不算到达。在本章开头的占用下，要求 A 到 F 必须经过 D，得到 A–B（$\lambda_2$），B–D–F（$\lambda_1$），代价 14。
+%@ f"代价 {layered_route(L,tables.layered_state(),W,'A','F',13,('B','E'),must=('D',))[0]}"
+
+\noindent\textbf{主备分离。}\chapref{disjoint-paths}的 Suurballe 算法不认识波长和长度上限；加上波长一致以后，找一对分离光路本身就是 NP 难题。做法仍是先放松，再收紧：
+\begin{enumerate}
+\item 只看哪些光纤还有空闲波长，用 Suurballe 求最短的一对。A 到 F 得到 A–B–D–F 和 A–C–E–F，合计 27，这是下界。
+\item 按长度逐条枚举第一条路，算出它在当前占用下的代价；再禁用它的光纤，用内核求最好的第二条。
+\item 代价碰到下界，或者第一条的长度已达到当前最好总代价的一半，就停止。
+\end{enumerate}
+“一半”的道理与\chapref{disjoint-paths-worked}相同：每一对里总有较短的一条，按长度枚举时会先遇到它。
+轮到长 $\ell$ 的路时，还没见过的对，两条路都不短于 $\ell$；代价又不低于长度，所以它们的总代价至少是 $2\ell$。
+%@ f"合计 {suurballe(L,'A','F')[0]}"
+%@ (lambda r: f"共 {r[0]}")(layered_pair(L,tables.layered_state(),W,'A','F',reach=13,regen=('B','E')))
+在 13 的长度上限下，A–B–D–F 在 B 再生，代价 14；A–C–E–F 长 14，要在 E 再生，代价 15；共 29。
+枚举到长 17 的第四条路时，$2\times 17>29$，停止，29 就是最优。
+\codefile{layeredpair}{主备两条光路}
+
+第一条路若很长，枚举的条数会急剧增加，大网上应限制条数，并报告当前总代价与下界的差距。
+
+\subsection{先问通不通：并查集}
+
+无解的业务最费时间，因为搜索要把能到的状态全部走完。有些无解一眼就能看出：起点和终点在每一层里都不连通。
+\chapref{minimum-spanning-tree}的并查集专门回答“在不在同一块”：开始时每个状态自成一组，每遇到一根空闲光纤，就把两端的组合并；最后看起点和终点有没有同组的状态。
+\codefile{components}{并查集判断分层图的连通性}
+
+使用时记住三点：
+\begin{itemize}
+\item \textbf{不连通，一定无解；连通，不一定有解。}长度上限、必经、分离都没有检查。它也是一种松弛。
+\item \textbf{只会合并，不会拆分。}释放波长时可以接着合并；占用波长等于删边，必须重建。
+\item \textbf{问得多才划算。}建一次要看遍所有光纤和波长，之后每次查询几乎不花时间。占用不变、要判断一大批业务时用它；每开通一条就变一次占用，不如直接搜索。
+\end{itemize}
+
+\subsection{有解的时候，谁找得到？}
+
+先在 NSFNET 上开通 80 条业务，然后停在这一刻，对全部 91 对节点各问一次：现在还能再开一条吗？
+是否有解由穷举所有简单路判定。KSP 的候选也允许在 4、6、9 号节点再生，必经的城市随机抽取两座。
+\begin{booktable}
+\input{generated/tab-complete}
+\end{booktable}
+%@ (lambda r: f"有 {r[0]['solvable']-r[0]['ksp']['5']} 对")(EXP['complete'])
+%@ (lambda r: f"{r[2]['solvable']} 对里只找到 {r[2]['ksp']['5']} 对")(EXP['complete'])
+没有特殊要求时，有 13 对节点明明有路，5 条候选却全被堵住。要求越特别，差距越大：必经两座城市时，18 对里只找到 4 对，因为候选是按长度选的，没有考虑必经。
+内核每一行都与穷举一致，这就是“有路就通”的含义。
+\rerun{complete}
+
+也要公平地看另一面：把 $K$ 加到 20，再生和分离两行已经追平；而且 KSP 只要找到，结果在这组实验里都是最优的。
+%@ "都是最优的" if all(r['ksp'][k]==r['ksp_best'][k] for r in EXP['complete'] for k in '5 20'.split()) else "错"
+\textbf{差别不在路的好坏，而在说“没有”的时候能不能相信。}
+
+\subsection{代价：层数和标签数}
+
+$W$ 个波长就有 $W$ 层。NSFNET 有 14 个节点，16 个波长，共 224 个状态。
+100 条业务逐条搜索，一共生成约 7,500 张标签，平均每条业务 75 张；允许在 4、6、9 号节点再生后，增加到约 15,900 张。
+%@ ["共 224 个状态" if 14*16==224 else "错", f"约 {round(EXP['rwa'][1]['layered']['无再生'][2],-2):,} 张标签", f"约 {round(EXP['rwa'][1]['layered']['4、6、9 可再生'][2],-2):,} 张"]
+网络变大以后呢？取三张随机平面网，每种规模共 120 条业务，16 个波长，五分之一的城市可以再生：
+\begin{booktable}
+\input{generated/tab-scale}
+\end{booktable}
+%@ (lambda r: [f"涨到 {max(max(x['made']) for x in r if x['n']==200)/max(max(x['made']) for x in r if x['n']==50):.1f} 倍", f"最多要 {max(x['every'] or 0 for x in r):,} 张"])(EXP['scale'])
+城市数从 50 增加到 200，中位数增长不到 3 倍，最大值却涨到 6.7 倍。\textbf{多数业务很轻松，少数业务很吃力}，内存要按最大值准备。
+在 50 城的网上，若一开始就把所有城市都当作要紧，最多要 22,397 张标签；按需收紧只要 6,421 张，答案相同。
+%@ (lambda r: f"只要 {max(max(x['made']) for x in r if x['n']==50):,} 张")(EXP['scale'])
+\rerun{scale}
+
+精确是有代价的：最坏情况下，标签数随城市数指数增长，没有办法完全避免。常用的提速办法：
+\begin{itemize}
+\item \textbf{合并楼层。}不按波长分层，而在标签里带一个掩码，记录“到目前为止处处空闲的波长”。
+沿光纤走一步，掩码做一次按位与，为 0 就丢弃。支配时要求代价、长度不差，且掩码包含对方的全部波长。
+\item \textbf{收紧估计。}$h$ 用空网里的最短长度，网络越满越偏低。可以改用当前占用下的倒推距离，每条业务多跑一次 Dijkstra。
+\item \textbf{复用估计。}空网的 $h$ 只与终点有关，同一终点的业务共用一份。
+\item \textbf{限制标签数。}每个状态最多留 5 到 10 张，时间有了上限，但“最优”和“无解”都不再可靠，应当在结果里注明。
+\end{itemize}
+
+\subsection{有距离上限时，差别最大}
+
+100 条业务，16 个波长，设不同的距离上限。KSP 每条业务备 5 条候选，超长的去掉：
+\begin{booktable}
+\input{generated/tab-reach}
+\end{booktable}
+上限为 30 时，有 28 条业务的五条候选全都超长，KSP 毫无办法；没有再生时分层图搜索也一样，拒绝同样多的 35 条，
+因为真正缺的不是搜索能力，而是信号走不了那么远。允许再生以后，拒绝降到 25 条。
+上限为 40 时，从 17 条降到 4 条。
+%@ [f"拒绝降到 {EXP['reach'][0]['layered_regen']} 条", f"从 {EXP['reach'][1]['ksp']} 条降到 {EXP['reach'][1]['layered_regen']} 条"]
+\textbf{分层图搜索的优势主要来自它能表达“在途中做一件事”。}KSP 路线也可以给候选附上再生方案，但组合数很快就会失控。
+\rerun{reach}
+
+\subsection{内核之外：全网的问题交给谁？}
+
+内核一次只管一条业务。先来的照样会抢走后来者的路，\textbf{每一步都最优，合起来不一定最优}。全网的问题要靠前面各章的工具，内核在其中充当一个快速、可靠的零件：
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{37mm}p{47mm}X@{}}
+\toprule
+全网的问题 & 用什么 & 内核担任什么\\\midrule
+减少拒绝，重排已有业务 & 自适应大邻域搜索，\chapref{adaptive-large-neighborhood} & “装”的一步：放回一条业务\\
+再生器装几台、怎样共用 & 整数规划，\chapref{regenerators-and-ports} & 给出每条业务可选的主备方案\\
+少用端口，小业务拼光路 & 自适应大邻域搜索，\chapref{regenerators-and-ports} & 把定下的光路逐条开通\\
+噪声等指标沿途累加 & 标签加一维；指标多时改收过路费，\chapref{lagrangian-relaxation} & 按“代价加过路费”搜索\\
+费用、长度、余量都要好 & 多目标优化，\chapref{multi-objective} & 换一组权重，再搜一次\\
+结果离最优还有多远 & 列生成，\chapref{column-generation} & 定价：找综合价最低的光路\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+这张表也说明了选工具的分界：\textbf{一条业务内部的约束写进标签，业务之间的争抢交给外围。}
+
+\subsection{推广到 RSA}
+
+每条业务需要 $n$ 个连续频隙时，把“层”的含义从波长改成\textbf{起始频隙}：
+$S$ 个频隙有 $S-n+1$ 层，第 $i$ 层里保留的是从 $i$ 到 $i+n-1$ 都空闲的光纤。
+例如 8 个频隙、每条业务要 3 格，起点只能是 0 到 5 号，共 $8-3+1=6$ 层。
+每种调制格式需要的 $n$ 不同，距离上限也不同，各建一套层；再生点允许在各套之间切换。
+层数成倍增加，掩码标签的好处也就更明显。
+
+\chapterchecks{layered-search}

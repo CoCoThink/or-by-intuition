@@ -1,0 +1,132 @@
+\chapterrule
+\section{博弈：对手会针对你时，怎样选路？}
+\label{ch:matrix-games}
+
+天气不会故意和你作对，对手会。
+每天要从 A 到 F 送一次重要数据；有人每天剪断一根光纤，而且他看得见你以往的习惯。
+总走最短路，他就天天剪它。换一条固定的路，过几天又被摸清了。
+别人也在做决定，而且他的决定取决于你的，这类问题叫\textbf{博弈}。本章从针锋相对的两个人讲起，再到互不相让的一群人，最后是愿意合作的几家。
+
+\subsection{固定的选择一定会被针对}
+
+把四条路和八根光纤排成一张表，1 表示这条路经过被剪的光纤，这一天算损失 1：
+\begin{booktable}
+\input{generated/tab-attack}
+\end{booktable}
+每一行都有 1，所以不论你固定走哪条，对手都能让你天天损失 1。
+
+办法是\textbf{随机}。每天抛一枚硬币，正面走 A–B–E–F，反面走 A–C–D–F。
+这两条路没有共用的光纤，不管对手剪哪一根，最多有一半的日子碰上。平均损失不超过 $\frac12$，就算他知道你在抛硬币，也没有用。
+
+能不能更低？站到对手那边看。他也抛硬币，一半日子剪 A–B，一半日子剪 A–C。从 A 出发的路，不是走 A–B 就是走 A–C，
+所以不论你怎么走，平均至少损失 $\frac12$。
+%@ "两边正好碰头" if abs(games.matrix_game(tables.attack())[0]-.5)<1e-9 else "错"
+两边正好碰头，$\frac12$ 就是这场博弈的\textbf{值}。
+
+按比例随机选，叫\term{mixed-strategy}{混合策略}。一方的损失就是另一方的收获，叫\term{zero-sum}{零和博弈}。
+要注意，必须真的随机。单日走这条、双日走那条，比例虽然也是一半一半，几天就会被看穿。
+
+\subsection{每个零和博弈都是一对线性规划}
+
+一般的损失表 $a_{ij}$ 怎么办？设我走第 $i$ 条路的比例是 $x_i$。对手剪第 $j$ 根时，我平均损失 $\sum_ix_ia_{ij}$。
+他会挑让我损失最大的那根，所以我要把所有这些数都压到 $v$ 以下，再让 $v$ 尽量小：
+\begin{equation}
+\min\ v,\qquad \sum_ix_ia_{ij}\le v\ \text{（对手的每种选择 }j\text{）},\qquad \sum_ix_i=1,\ x_i\ge0.
+\label{eq:game}
+\end{equation}
+对手的问题也能这样写，而且恰好是它的对偶。于是\chapref{linear-programming-duality}的强对偶在这里有了新的含义：
+\textbf{我能保证的最小损失，等于对手能保证的最大收获。}这就是 von Neumann 的\term{minimax}{极小极大定理}。
+不必分别求解，解完一边，影子价格就是另一边的比例。
+
+\codefile{matrixgame}{矩阵博弈：一个线性规划同时给出双方的比例}
+
+求解以前可以先瘦身：处处不比别人好的选择，永远不必用。例如剪 B–E 只妨碍一条路，剪 A–B 妨碍两条，而且包括前一条，所以对手不必考虑 B–E。
+
+这个例子的答案还可以更一般。若 A 与 F 之间的最小割是 $k$ 根光纤，那就一定有 $k$ 条互不共用光纤的路（\chapref{max-flow-min-cut}），在它们中间均匀地抽；
+对手则在最小割上均匀地剪。两边都得到 $\frac1k$。\textbf{冗余越多，越不怕被针对。}
+
+\subsection{不会解方程，也能慢慢学会}
+
+如果双方都不会解线性规划，只会看对方过去的记录，每次挑当时最好的应对，会怎样？
+\begin{booktable}
+\input{generated/tab-fictitious}
+\end{booktable}
+每一轮都能算出两个数。按我以往的比例，对手最多让我损失多少，是上界；按对手以往的比例，我至少损失多少，是下界。
+两者很快碰到 $\frac12$。这个过程叫\textbf{虚拟对局}，可以证明，零和博弈里它一定收敛到博弈的值。
+又一次，解和证明是一起走出来的。
+
+\codefile{fictitious}{轮流应对：各自针对对方以往的平均做法}
+
+\subsection{人人只顾自己，会怎样？}
+
+现在没有恶意的对手，只有很多各顾各的司机。回到\chapref{nonlinear-programming}的两条路：北线走 $x$ 份时，每份用时 $4+x$；南线走 $y$ 份时，每份 $10+\frac y2$，一共 12 份。
+
+每个人都挑眼前快的那条。北线快，就有人从南线换过来，直到两边一样快：
+\[
+4+x=10+\tfrac y2,\quad x+y=12\quad\Longrightarrow\quad x=8,\ y=4,\ \text{每份用时 }12,\ \text{总用时 }144.
+\]
+谁单独换都不会更快，这种局面叫\term{nash}{纳什均衡}。可是整体最优只要 138。
+多出来的 6 是因为没人在意自己给别人添的麻烦：每多一个人上北线，原来的 $x$ 个人都要慢一点。
+
+把这份麻烦算到他头上就行。整体最优时北线有 6 份，多一个人，别人合计多花 $6\times1=6$；南线有 6 份，合计多花 $6\times\frac12=3$。
+北线收费 6，南线收费 3，
+%@ "$4+6+6=10+3+3=16$" if 4+6+6==10+6/2+3==16 else "错"
+那么 $4+6+6=10+3+3=16$，两边对每个人来说一样贵，没有人想换，而流量正好是最优的 6 和 6。
+序章给拥挤的光纤标价，这里给拥挤的道路收费，做的是同一件事：\textbf{让各顾各的选择，拼成整体的最优}。
+
+\subsection{多修一条路，反而更慢}
+
+四辆车从 S 到 T。S–U 和 V–T 越挤越慢，有几辆车就要几分钟；U–T 和 S–V 宽敞，总是 5 分钟。
+两条路线完全对称，各走两辆，每辆 $2+5=7$ 分钟。
+%@ (lambda t: f"每辆 $2+5={t[0]}$ 分钟" if len(set(t))==1 else "错")(games.equilibrium(ROUTES[:2],ROADS,4)[1])
+
+\begin{bookfigure}{fig:braess}{左：两条路线各走两辆，每辆 7 分钟。右：修了 U–V 近道，四辆车都走它，每辆 8 分钟}{Braess 悖论：有无近道时的四点路网}
+\begin{tikzpicture}[x=11mm,y=9mm,font=\footnotesize]
+\newcommand{\roads}{\coordinate (S) at (0,0);\coordinate (U) at (2.5,1.5);\coordinate (V) at (2.5,-1.5);\coordinate (T) at (5,0);
+ \draw[fiber] (S)--(U)--(T)--(V)--cycle;}
+\newcommand{\roadnames}{\foreach \n in {S,U,V,T} \node[city] at (\n) {\n};
+ \path (S)--(U) node[weight,pos=.5]{$x$};\path (U)--(T) node[weight,pos=.5]{$5$};
+ \path (S)--(V) node[weight,pos=.5]{$5$};\path (V)--(T) node[weight,pos=.5]{$x$};}
+\begin{scope}
+\roads\draw[hot] (S)--(U)--(T);\draw[cool] (S)--(V)--(T);\roadnames
+\node at (2.5,-2.5) {每辆 $2+5=7$};
+\end{scope}
+\begin{scope}[xshift=78mm]
+\roads\draw[fiber] (U)--(V);\draw[hot,->] (S)--(U)--(V)--($(V)!.84!(T)$);\roadnames
+\path (U)--(V) node[weight,pos=.5]{$0$};
+\node at (2.5,-2.5) {每辆 $4+0+4=8$};
+\end{scope}
+\end{tikzpicture}
+\end{bookfigure}
+
+现在在 U 和 V 之间修了一条不花时间的近道。原来走 S–U–T 的司机发现，改走 S–U–V–T 只要 $2+0+3=5$ 分钟，马上就换；别人也跟着换。
+%@ (lambda t: f"每辆要 {t[0]} 分钟" if len(set(t))==1 else "错")(games.equilibrium(ROUTES,ROADS,4)[1])
+最后四辆全走近道，S–U 和 V–T 上各有 4 辆，每辆要 8 分钟，比修路以前还慢 1 分钟。
+这时谁想换回去，都要 $4+5=9$ 分钟，更慢，所以大家都困在这里。
+
+这叫 \term{braess}{Braess 悖论}。它不是算错了：近道让每个人的眼前选择更好，也让他们更密集地挤到怕挤的路段上。
+扩容之前，要看流量会怎样重新分布。
+
+\codefile{equilibrium}{各走各的：轮流换到对自己最快的路，直到没人想换}
+
+\subsection{愿意合作时，账怎么分？}
+
+三家公司合用光缆 A–B–E–F：甲只要通到 B（3），乙要通到 E（9），丙要通到 F（12）。一起铺，12 就够；各铺各的，要 $3+9+12=24$。
+省下的钱怎么分才公平？平均分，每家 4，甲不干：它自己铺只要 3。
+
+一个办法是按先来后到算账：谁来的时候新增了多少费用，就付多少。可是先来的吃亏，后来的占便宜，于是把所有的先后次序都算一遍，取平均：
+\begin{booktable}
+\input{generated/tab-shapley}
+\end{booktable}
+甲付 1，乙付 4，丙付 7。这叫 \term{shapley}{Shapley 值}。
+结果很好解释：A–B 三家都用，每家 1；B–E 两家用，每家 3；E–F 只有丙用，3。每一段都由用到它的人平分。
+没有一家比单干更贵，任何两家撇开第三家也占不到便宜，合作才稳得住。
+
+\codefile{shapley}{Shapley 值：对所有先后次序取平均}
+
+\begin{warningbox}
+博弈的结论依赖“人人都会算、都为自己”。拿它预测真实的人，要先核对。
+还要分清两个问题：零和博弈是线性规划，很好解；多人的一般博弈，均衡可能有好几个，求出一个也可能很难，而且均衡往往不是对大家最好的结果。
+\end{warningbox}
+
+\chapterchecks{matrix-games}

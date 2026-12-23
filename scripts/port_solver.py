@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""第 24 章端口问题的求解器记录：限时求解 NSFNET 上的整数规划，写入 book/data/port-solver.json。
+"""“再生器与端口”一章的求解器记录：限时求解 NSFNET 上的整数规划，写入 book/data/port-solver.json。
 
 python3 scripts/port_solver.py [--limit 60]    三种规模并行，约一分钟
 

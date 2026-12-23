@@ -1,0 +1,133 @@
+\chapterrule
+\section{运输与指派：谁供给谁，谁去做哪件事？}
+\label{ch:transportation-assignment}
+
+备用板卡存在 A、C、F 三座仓库，B、D、E 三座城市急等着用。运费按最短距离算，每块每百公里 1 元。
+下表的数字是单块运费，右边是存量，下边是缺口。怎样调运最省？
+\begin{booktable}
+\input{generated/tab-transport}
+\end{booktable}
+总存量 10，总缺口也是 10，每块板卡都要派出去，问题只在于\textbf{谁供给谁}。这叫\term{transport}{运输问题}。
+
+\subsection{总用最便宜的一条线，会逼出最贵的一条}
+
+先试最顺手的办法：挑运费最低的一格，能送多少送多少，再挑剩下最低的。
+A→B 和 F→E 都是 3，先送满；接着是 C→E 5 元；剩下 D 只能由 C 和 A 来送，7 元和 9 元。
+\begin{booktable}
+\input{generated/tab-transport-plans}
+\end{booktable}
+多花的 2 元从哪里来？把两种方案相减，看差别：F 少给 E 两块，多给 D 两块；C 少给 D 两块，多给 E 两块。这是一个圈，每转一块，运费变化
+\[
+\underbrace{+4}_{F\to D}\ \underbrace{-3}_{F\to E}\ \underbrace{+5}_{C\to E}\ \underbrace{-7}_{C\to D}\ =\ -1.
+\]
+F→E 便宜，却不该先用满：F 离 D 也只有 4，而 D 对别人来说都很远。\textbf{该看的不是谁便宜，而是换一种搭配能省多少。}
+
+%@ f"从 {tables.depot()[1][0]} 降到 {flows.vogel(tables.depot()[0], STOCK, SHORT)[0]}"
+教材里的\textbf{伏格尔法}前进了一步：每次先照顾“最便宜与次便宜相差最大”的那一行或一列，怕它错过好位置。
+\chapref{adaptive-large-neighborhood}的遗憾插入是同一个想法。它的起点通常更好，本例从 52 降到 51，可是仍没到最优的 50。
+
+\subsection{怎样知道不能再省了：给每座城市定个价}
+
+设想在各地都能买卖板卡。仓库 $i$ 的收购价是 $u_i$，城市 $j$ 的售价是 $v_j$，差价只够付运费：
+\begin{itemize}
+\item 正在用的线路，售价减收购价正好等于运费：$v_j-u_i=c_{ij}$。
+\item 没有用的线路，差价不应超过运费：$v_j-u_i\le c_{ij}$。超过了，就说明走这条线有利可图，方案还能改进。
+\end{itemize}
+从 $u_A=0$ 出发，沿正在用的线路逐个推。按最小元素法的方案：
+A→B 得 $v_B=3$，A→D 得 $v_D=9$，C→D 得 $u_C=2$，C→E 得 $v_E=7$，F→E 得 $u_F=4$。
+%@ (lambda d: (lambda u,v: f"$v_D-u_F={v['D']-u['F']}>4$")(*flows.cell_prices(d[0], d[1][1], 'A')))(tables.depot())
+再查没用的线路：F→D 的差价是 $v_D-u_F=5>4$，每块还能省 1，正是刚才那个圈。
+
+换成右边的方案再推一遍：$v_B=3$，$v_D=9$，$u_F=5$，$v_E=8$，$u_C=3$。四条没用的线路全部通过：
+\[
+A\to E:\,8\le9,\qquad C\to B:\,0\le9,\qquad C\to D:\,6\le7,\qquad F\to B:\,-2\le9.
+\]
+于是 50 最优。理由和\chapref{linear-programming-duality}一样：任何方案的运费，都不低于“各城的售价总额减去各仓的收购总额”，
+%@ (lambda d: (lambda u,v: f"={sum(v[j]*n for j,n in SHORT.items())}-{sum(u[i]*n for i,n in STOCK.items())}={sum(v[j]*n for j,n in SHORT.items())-sum(u[i]*n for i,n in STOCK.items())}$")(*flows.cell_prices(d[0], d[2][1], 'A')))(tables.depot())
+也就是 $(2\times3+4\times9+4\times8)-(3\times3+3\times5)=74-24=50$。这些价格就是对偶变量，这种检查法叫\textbf{位势法}。
+
+\codefile{cellprices}{由正在用的线路逐个推出价格}
+
+\subsection{一般的办法：每次沿最便宜的路送}
+
+把上一章的残量图加上单价，就得到通用的算法。
+加一个总源头连向各仓库，容量是存量；各城市连向一个总终点，容量是缺口；中间的弧标运费。
+要求以最低的总费用送出给定的流量，这叫\term{min-cost-flow}{最小费用流}。
+
+做法只比最大流多一个字：\textbf{每次在残量图里找最便宜的增广路}。沿反向弧退回一块，就把那段运费退回来，所以反向弧的单价是负的。
+\begin{booktable}
+\input{generated/tab-ssp}
+\end{booktable}
+第 4 次的路是 C→E→F→D：C 送给 E，E 退掉 F 送来的，F 改送 D，单价 $5-3+4=6$。贪心后悔不了的那一步，在这里自己改过来了。
+
+每次的单价只升不降：$3,3,5,6,9$。总费用随流量的变化因此是一条越来越陡的折线，它的斜率就是“再多送一块要花多少”。
+这也说明每一步停下来，手里都是\textbf{送这么多块}的最便宜送法。证明在\chapref{disjoint-paths}，那里用同样的算法求主备两条路。
+
+\codefile{mincostflow}{最小费用流：每次沿残量图中最便宜的路送}
+
+\subsection{一人一事：指派}
+\label{sec:assignment}
+
+四名工程师分别去 B、C、D、E 的机房检修，一人一座。各人的专长不同，需要的小时数是
+\[
+\begin{array}{c|cccc}
+&B&C&D&E\\\hline
+\text{甲}&8&5&7&3\\
+\text{乙}&7&3&2&9\\
+\text{丙}&4&3&7&5\\
+\text{丁}&9&8&5&9
+\end{array}
+\]
+这是每个仓库只有 1 件、每座城市只缺 1 件的运输问题，叫\term{assignment}{指派问题}。
+%@ f"合计 {flows.greedy_assign(HOURS)[0]}"
+先挑最小的格子：乙去 D（2），甲去 E（3），丙去 C（3），最后丁只剩 B（9），合计 17。
+
+更好的办法从一个观察开始：\textbf{某一行同时减去一个数，谁去哪里最好不会变}，因为每个人总要去一处，总时间恰好少那么多。列也一样。
+那就先让每行减去最小的数，再让每列减去最小的数：
+\[
+\underset{\text{原表}}{\begin{pmatrix}8&5&7&3\\7&3&2&9\\4&3&7&5\\9&8&5&9\end{pmatrix}}
+\ \xrightarrow{\ \text{各行减 }3,2,3,5\ }\
+\begin{pmatrix}5&2&4&0\\5&1&0&7\\1&0&4&2\\4&3&0&4\end{pmatrix}
+\ \xrightarrow{\ \text{B 列减 }1\ }\
+\begin{pmatrix}4&2&4&0\\4&1&0&7\\0&0&4&2\\3&3&0&4\end{pmatrix}
+\]
+一共减掉 $3+2+3+5+1=14$。剩下的数都不是负数，所以任何派法都不少于 14 小时。如果能在 0 上凑出一人一处，就正好 14。
+
+可是乙和丁的 0 都只在 D 列，两个人抢一处，凑不出来。于是调价：D 太抢手，让它涨 1；乙、丁各自的底价相应提高 1，好让他们看到别的选择。
+也就是乙、丁两行再减 1，D 列加回 1：
+\[
+\begin{pmatrix}4&2&5&0\\3&\mathbf0&0&6\\0&0&5&2\\2&2&0&3\end{pmatrix}
+\qquad\text{又减掉 }1+1-1=1,\ \text{下界升到 }15.
+\]
+%@ (lambda r: [f"下界升到 }}{sum(r[2])+sum(r[3])}", "甲去 E、乙去 C、丙去 B、丁去 D" if [ 'BCDE'[j] for j in r[1]]==list('ECBD') else "错"])(flows.assign(HOURS))
+乙多了一个 0。甲去 E、乙去 C、丙去 B、丁去 D，全都落在 0 上，$3+3+4+5=15$，等于下界，所以最优。
+这叫\term{hungarian}{匈牙利算法}：不断调价，直到在 0 上配得齐。
+
+\codefile{hungarian}{指派问题：逐人加入，沿最短增广路改派}
+
+贪心差多少，与规模有关。工时取 1 到 100 的随机整数，每种规模 10 次的平均：
+\begin{booktable}
+\input{generated/tab-assign-scale}
+\end{booktable}
+人越多，先挑的人越舒服，最后几个人越吃亏，贪心的总时间达到最优的两倍。而精确算法在 100 人时也只要一瞬间，\textbf{没有理由用贪心}。
+
+\subsection{巡线：每根光缆都要走一遍}
+
+指派的近亲是配对：把一群人两两分组，总代价最小。它能解决一个听起来不相干的问题。
+
+巡线员要沿着每根光缆至少走一遍，再回到出发的城市，最少走多远？
+如果每座城市都连着偶数根光缆，进一次就能出一次，每根恰好走一遍就行。六城网里 B、C、D、E 各连三根，进去了会出不来，必须重走一些路。
+重走的路要把这四座城市两两连起来，正好把奇数都变成偶数。三种配法：
+\[
+\text{BD}+\text{CE}:\,6+5=11,\qquad \text{BE}+\text{CD}:\,6+7=13,\qquad \text{BC}+\text{DE}:\,9+7=16.
+\]
+%@ (lambda r: f"$40+11={r[0]}$" if r[1]==40 else "错")(flows.postman(L, closure(L)[0]))
+%@ (lambda r: [f"光缆总长 {r[1]}", f"最少走 {r[0]}"])(flows.postman(NSF, closure(NSF)[0]))
+最少的是 11，所以一共走 $40+11=51$。NSFNET 的光缆总长 227，同样的办法算出最少走 278。
+这就是管梅谷在 1960 年提出的\term{postman}{中国邮递员问题}。
+
+走遍每根\textbf{光缆}容易，走遍每座\textbf{城市}却是 NP 难的（\chapref{bellman-held-karp}）。两个问题看上去只差一个词，难度却隔着一道坎。
+
+\codefile{postman}{巡线：奇数城市两两配对，配对之间多走一遍}
+
+\chapterchecks{transportation-assignment}

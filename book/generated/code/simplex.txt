@@ -1,0 +1,26 @@
+def pivot(goal, rows, enter, leave):
+    """enter 进基，leave 出基：从 leave 那一行解出 enter，再代入其余各行。"""
+    row = rows.pop(leave)
+    a = row.pop(enter)
+    new = {v: -k / a for v, k in row.items()}
+    new[leave] = 1 / a
+    for r in [goal, *rows.values()]:
+        k = r.pop(enter)
+        for v, x in new.items():
+            r[v] = r.get(v, 0) + k * x
+    rows[enter] = new
+
+def simplex(goal, rows, bland=False):
+    """就地把字典改到最优，返回每一步的（进基，出基，步长）。常数必须都不为负。"""
+    path = []
+    while True:
+        good = [v for v, k in goal.items() if v != 1 and k > 0]
+        if not good:
+            return path                      # 没有能抬高目标的变量，已经最优
+        enter = min(good) if bland else max(good, key=goal.get)
+        limit = {v: -r[1] / r[enter] for v, r in rows.items() if r[enter] < 0}
+        if not limit:
+            raise ValueError('目标可以无限增大')
+        leave = min(sorted(limit), key=limit.get)      # 谁最先降到 0，谁出去
+        path.append((enter, leave, limit[leave]))
+        pivot(goal, rows, enter, leave)

@@ -1,0 +1,13 @@
+def value_iteration(moves, discount, tol=1e-9):
+    """moves[s][a] = [(概率, 收益, 下一状态)]。返回 (各状态的价值, 最优选择, 每轮记录)。"""
+    V = {s: 0.0 for s in moves}
+    rows = [dict(V)]
+    while True:
+        worth = lambda outs: sum(p * (r + discount * V[t]) for p, r, t in outs)
+        look = {s: {a: worth(moves[s][a]) for a in moves[s]} for s in moves}
+        new = {s: max(q.values()) for s, q in look.items()}
+        gap = max(abs(new[s] - V[s]) for s in V)
+        V = new
+        rows.append(dict(V))
+        if gap * discount / (1 - discount) < tol:            # 与真值的差不超过它
+            return V, {s: max(q, key=q.get) for s, q in look.items()}, rows

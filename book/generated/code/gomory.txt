@@ -1,0 +1,13 @@
+def gomory(goal, rows):
+    """挑一个取小数的基变量，由它那一行造一条割，再用对偶单纯形修复，直到全是整数。"""
+    cuts = []
+    while True:
+        frac = [v for v in sorted(rows) if rows[v][1].denominator > 1]
+        if not frac:
+            return cuts
+        row = rows[frac[0]]
+        cut = {v: -k - floor(-k) for v, k in row.items() if v != 1}
+        cut[1] = floor(row[1]) - row[1]      # 常数为负：当前的小数解违反它
+        rows[f'g{len(cuts) + 1}'] = dict(cut)
+        cuts.append((frac[0], row[1], cut))
+        dual_simplex(goal, rows)

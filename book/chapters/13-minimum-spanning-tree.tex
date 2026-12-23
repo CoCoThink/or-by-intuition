@@ -1,0 +1,119 @@
+\chapterrule
+\section{最小生成树：把所有城市连起来，最少要多少光缆？}
+\label{ch:minimum-spanning-tree}
+
+六城网的八条光缆总长 40。假如一切重新来过，只要求任意两座城市之间都有路可通，哪些光缆可以不铺？
+
+先看一个圈，例如 B–D–F–E–B。去掉圈上任意一根，两端的城市还能从另一边绕过去，大家照样连着。
+所以最省的方案里一定没有圈。连通而没有圈的图叫\term{spanning-tree}{生成树}：六座城市，恰好五根光缆。
+总长最短的那一棵叫\textbf{最小生成树}。八选五有 56 种，城市一多就数不清了，好在这里有一个从不后悔的办法。
+
+\subsection{从最短的开始挑，成圈的跳过}
+
+把光缆从短到长排好，逐根看：两端还没有连通，就选；已经连通，再加就成圈，跳过。
+\begin{booktable}
+\input{generated/tab-mst}
+\end{booktable}
+%@ f"总长 {trees.kruskal(NODES, LENGTH)[0]}"
+选出 A–B、E–F、D–F、C–E、A–C，总长 21。三根长 6 的光缆并列，选哪一根都一样长，这里按字母序。
+这个办法叫 \term{kruskal}{Kruskal 算法}。
+\rerun{mst}
+
+\begin{bookfigure}{fig:two-trees}{左：最小生成树，总长 21。右：从 A 出发的最短路树，总长 24}{两张六城网，左边标出最小生成树，右边标出 A 的最短路树}
+\begin{tikzpicture}[x=8.6mm,y=8.5mm]
+\begin{scope}
+\netcoords\netfibers
+\draw[hot] (A)--(B) (E)--(F) (D)--(F) (C)--(E) (A)--(C);
+\netlengths\netnodes
+\end{scope}
+\begin{scope}[xshift=82mm]
+\netcoords\netfibers
+\draw[cool] (A)--(B) (A)--(C) (B)--(D) (B)--(E) (E)--(F);
+\netlengths\netnodes
+\end{scope}
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{贪心在这里为什么不出错？}
+
+前几章的贪心几乎都会吃亏，这一次却是对的。关键在于\textbf{换一根，不会更差}。
+
+看第 4 步。这时已有三块：AB、C、DEF，正要选 C–E（5）。把城市分成两边，C 一边，其余一边；
+跨过分界的光缆有 A–C（6）、C–D（7）、C–E（5），最短的是 C–E。
+假如有一棵更好的树没用 C–E，它总得靠别的光缆把 C 连上，比如 A–C。把 C–E 加进去，就出现一个圈；这个圈至少两次跨过分界，所以圈上还有另一根跨界的光缆。
+去掉那一根，仍然连通，仍然没有圈，而换进来的 C–E 不比它长。所以换完以后不会更差。
+
+一般的说法是：\textbf{把城市任意分成两边，跨界光缆中最短的那一根，总可以放进某棵最小生成树}。
+Kruskal 选中的每一根都是某种分法下最短的跨界光缆，所以每一步都没有选错。
+反过来，圈上最长的那一根总可以不要，这就是跳过它的理由。
+
+\subsection{怎样知道两端已经连通？}
+
+手算时一眼就能看出分组，程序要有一个记账的办法。\term{union-find}{并查集}给每座城市记一个“上级”，最上面的是组长。
+查一座城市属于哪一组，就沿着上级一直找到组长；两组合并，只需让一个组长认另一个作上级。
+查询时顺手把路径缩短，以后就越查越快，平均下来每次几乎不花时间。
+整个算法的时间主要花在排序上，约 $m\log_2m$ 步（$m$ 是光缆数）。
+
+\codefile{kruskal}{Kruskal 与并查集}
+
+\subsection{换一种长法：从一座城市长出去}
+
+\textbf{Prim 算法}从 A 出发，每次把离这棵树最近的城市接上来。它与 Dijkstra 几乎一模一样，只差压进堆里的那个数：
+\begin{booktable}
+\input{generated/tab-prim}
+\end{booktable}
+%@ "$3+6+4+5+3=21$" if trees.prim(L,'A')[0]==21 else "错"
+Prim 只关心“接上它要铺多长”，合计 $3+6+4+5+3=21$，与 Kruskal 相同。
+Dijkstra 关心“从 A 走到它有多远”，得到的是图~\ref{fig:two-trees} 右边的最短路树，总长 24。
+
+%@ (lambda t: f"A 到 F 要走 {length(L,('A','C','E','F'))}")(0)
+两棵树各有所长：最小生成树省光缆，可是 A 到 F 要走 14；最短路树多铺 3，A 到每座城市却都是最近的。
+要省建设费，还是要省绕路的钱，是两个不同的目标，不要混用。
+
+\codefile{prim}{Prim：与 Dijkstra 只差堆里的键}
+
+\subsection{树上最长的一根，决定了设备要多强}
+
+再生器每次最多能把信号送多远，才能让全网两两可达（中途可以在任何城市再生）？
+答案是最小生成树里最长的那一根：6。只要单段能走 6，就可以沿树一站一站传下去；若单段不到 6，A、B 与其他城市之间的三根光缆 A–C、B–D、B–E 都用不了，两边必定断开。
+
+更一般地，任意两座城市之间，沿最小生成树走的那条路，未必最短，却\textbf{使途中最长的一段尽可能短}。
+道理与刚才一样：若有别的路每一段都更短，树上那根最长的光缆就早该被换掉了。
+
+\subsection{借一棵树，走遍所有城市}
+
+最小生成树算起来很快，还能帮难题的忙。巡检车要从 A 出发走遍六座城市再回来，最短要走多远？
+这是\term{np-hard}{NP 难}的问题，后面有好几章专门对付它。
+NP 难是一大批问题的统称：至今没有人找到总能在多项式时间内解完的办法，普遍相信不存在。
+\textbf{多项式时间}指步数不超过规模的某个固定次方，例如 $n^2$、$n^3$，网络大几倍也还算得动。
+它说的是最坏情况，规模不大或结构较好的例子仍可能很快解出；但看到这三个字，就该准备好枚举、整数规划或启发式，
+或者像下面这样，先求一个不一定最好、却有保证的答案。
+
+沿着树走，每根光缆去一次、回一次，正好走遍全城再回到 A，总长 $2\times21=42$。
+路上会重复经过一些城市，遇到去过的就直接跳到下一座没去过的。距离满足“直达不会比绕道长”，所以跳过只会变短。
+%@ (lambda t: [f"{tables.p(t[1]+('A',))}", f"长 {tour_length(closure(L)[0], t[1])}"])(trees.tree_tour(closure(L)[0],'A'))
+这样得到 A–B–C–E–F–D–A，长 33。
+
+33 最多比最优长多少？从最优的巡回上去掉任意一段，剩下的是一棵生成树，所以最优巡回不短于 21；而绕行的结果不超过 $2\times21$。
+\textbf{因此它绝不会超过最优的两倍。}这又是一个近似算法（\chapref{binary-modeling}）。
+\begin{booktable}
+\input{generated/tab-tree-tour}
+\end{booktable}
+实际多出一成到四成，比保证的一倍好得多，但还不够好。它的长处是快，而且保证在任何情况下都成立。
+\chapref{projected-dual-ascent}把同一棵树稍加改动，再配上价格，就能反过来给出很紧的下界。
+
+\codefile{treetour}{沿最小生成树绕行，得到不超过最优两倍的巡回}
+
+\begin{warningbox}
+三件事不要想当然。
+\begin{itemize}
+\item \textbf{树没有备份。}剪断树上任何一根，网就断成两块。要抗故障，得另外要求每座城市之间都有两条分离路（\chapref{disjoint-paths}）。
+\item \textbf{只连一部分城市，就难了。}允许借道其他城市时，这叫 Steiner 树问题，是 NP 难的。
+\item \textbf{加上限制，也难了。}例如每座城市最多接三根光缆，或者 A 到各地不超过几跳，贪心不再保证正确。
+\end{itemize}
+\end{warningbox}
+
+\chapterchecks{minimum-spanning-tree}
+
+\par\smallskip
+树给出了最省的连法，但每根光纤上能走的光路有限。下一章问：现有的网，两地之间最多能同时开多少条？

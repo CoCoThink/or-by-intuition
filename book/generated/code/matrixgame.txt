@@ -1,0 +1,7 @@
+def matrix_game(loss):
+    """loss[i][j]：我选 i、对手选 j 时我的损失。返回 (博弈值, 我的比例, 对手的比例)。"""
+    A = np.array(loss, float)
+    m, n = A.shape                           # 变量：m 个比例，再加一个压住所有列的 v
+    r = linprog([0] * m + [1], A_ub=np.c_[A.T, -np.ones(n)], b_ub=np.zeros(n),
+                A_eq=[[1] * m + [0]], b_eq=[1], bounds=[(0, None)] * m + [(None, None)])
+    return r.fun, r.x[:m], -r.ineqlin.marginals              # 对手的比例就是影子价格

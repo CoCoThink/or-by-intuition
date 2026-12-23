@@ -1,0 +1,27 @@
+def max_flow(cap, s, t, tiny=0):
+    """cap[u][v]：弧容量。每次在残量图上取段数最少的增广路。返回 (总量, 记录, 残量图)。"""
+    room = {u: dict(n) for u, n in cap.items()}
+    for u in cap:
+        for v in cap[u]:
+            room[v].setdefault(u, 0)         # 反向弧，起初没有可退的流量
+    total, rows = 0, []
+    while True:
+        prev, queue = {s: None}, deque([s])
+        while queue and t not in prev:       # 广度优先：先到的段数最少
+            u = queue.popleft()
+            for v, r in sorted(room[u].items()):
+                if r > tiny and v not in prev:
+                    prev[v] = u
+                    queue.append(v)
+        if t not in prev:
+            return total, rows, room
+        path = [t]
+        while path[-1] != s:
+            path.append(prev[path[-1]])
+        path = tuple(reversed(path))
+        push = min(room[u][v] for u, v in arcs(path))
+        for u, v in arcs(path):
+            room[u][v] -= push
+            room[v][u] += push               # 以后可以沿反向退回来
+        total += push
+        rows.append((path, push))

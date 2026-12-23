@@ -1,0 +1,8 @@
+def rollback(node):
+    """决策树：('选', {名称: 子树}) 取最大，('碰', [(概率, 子树)]) 取平均，数字就是收益。"""
+    if not isinstance(node, tuple):
+        return node
+    kind, kids = node
+    if kind == '选':
+        return max(map(rollback, kids.values()))
+    return sum(p * rollback(k) for p, k in kids)

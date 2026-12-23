@@ -1,0 +1,13 @@
+def simulate_plan(tasks, guess, deadline, rounds, rng):
+    """按三点估计随机抽取每道工序的天数，重算工期。返回 (平均工期, 按期完成的比例)。"""
+    total = on_time = 0
+    for _ in range(rounds):
+        days = {}
+        for j, (_, before) in tasks.items():
+            a, m, b = guess[j]
+            x = rng.betavariate(1 + 4 * (m - a) / (b - a), 1 + 4 * (b - m) / (b - a))
+            days[j] = (a + (b - a) * x, before)
+        t = critical_path(days)[0]
+        total += t
+        on_time += t <= deadline
+    return total / rounds, on_time / rounds

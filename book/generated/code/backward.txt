@@ -1,0 +1,7 @@
+def backward(adj, layers):
+    """layers 依次是各阶段的城市。返回 {城市: (到终点的最短长度, 下一站)}，从终点往回算。"""
+    best = {v: (0, None) for v in layers[-1]}
+    for here, there in reversed(list(zip(layers, layers[1:]))):
+        for u in here:
+            best[u] = min((adj[u][v] + best[v][0], v) for v in there if v in adj[u])
+    return best

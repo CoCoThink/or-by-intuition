@@ -1,0 +1,15 @@
+def admission(W, calls, leave):
+    """一根光纤 W 个波长，状态是占用数。calls: {类别: (到达概率, 收益)}。
+
+    选择是“肯接哪几类”。每一步至多发生一件事：来一个请求，或以概率 leave 结束一条占用。
+    """
+    moves = {n: {} for n in range(W + 1)}
+    for n in moves:
+        for k in range(len(calls) + 1 if n < W else 1):      # 满了，谁也接不了
+            for take in combinations(calls, k):
+                outs = [(*calls[c], n + 1) for c in take]
+                if n:
+                    outs.append((n * leave, 0, n - 1))
+                stay = 1 - sum(p for p, _, _ in outs)
+                moves[n]['＋'.join(take) or '都不接'] = outs + [(stay, 0, n)]
+    return moves

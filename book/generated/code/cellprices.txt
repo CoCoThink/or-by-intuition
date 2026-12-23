@@ -1,0 +1,10 @@
+def cell_prices(cost, plan, first):
+    """由“用到的格子，城市价 − 仓库价 = 运费”逐个推出价格；first 仓库的价格定为 0。"""
+    u, v = {first: 0}, {}
+    while len(u) + len(v) < len({i for i, _ in plan}) + len({j for _, j in plan}):
+        for i, j in plan:
+            if i in u:
+                v[j] = u[i] + cost[i][j]
+            elif j in v:
+                u[i] = v[j] - cost[i][j]
+    return u, v

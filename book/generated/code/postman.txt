@@ -1,0 +1,14 @@
+def postman(adj, D):
+    """每条光缆至少走一遍再回到起点：把度数为奇数的城市两两配对，配对之间多走一遍。"""
+    total = sum(w for u in adj for v, w in adj[u].items() if u < v)
+    odd = [v for v in adj if len(adj[v]) % 2]
+
+    def pair(left):                          # 第一个城市与谁配对，逐个试
+        if not left:
+            return 0, ()
+        a, rest = left[0], left[1:]
+        return min((D[a][b] + c, ((a, b), *p)) for b in rest
+                   for c, p in [pair([x for x in rest if x != b])])
+
+    extra, pairs = pair(odd)
+    return total + extra, total, pairs

@@ -1,0 +1,13 @@
+def resource_range(rows, s):
+    """资源 s 可以增减多少，而这套插法（基）仍然可行。多给 d 单位，相当于让 s 取 -d。"""
+    up = [r[1] / r[s] for r in rows.values() if r.get(s, 0) > 0]
+    down = [r[1] / r[s] for r in rows.values() if r.get(s, 0) < 0]
+    return max(down, default=-inf), min(up, default=inf)
+
+def profit_range(goal, rows, x):
+    """变量 x 的单位利润可以增减多少，而最优插法不变。"""
+    if x not in rows:
+        return -inf, -goal[x]
+    up = [-goal[v] / k for v, k in rows[x].items() if v != 1 and k > 0]
+    down = [-goal[v] / k for v, k in rows[x].items() if v != 1 and k < 0]
+    return max(down, default=-inf), min(up, default=inf)

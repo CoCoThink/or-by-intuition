@@ -107,7 +107,7 @@ def one_city(state, q, rng):                       # 拆掉同一座城市的两
 
 
 def groom_alns(D, C, flows, state, rounds, rng, q=(3, 10), T=(100.0, 3.0), toll=1):
-    """框架与第 18 章相同：选算子、拆、装、按退火规则接受、更新权重。"""
+    """框架与 tours.alns 相同：选算子、拆、装、按退火规则接受、更新权重。"""
     destroy, weight, tally = [scattered, emptiest, one_city], [1.0] * 3, Counter()
     now = best = score(D, state[0])
     keep = state

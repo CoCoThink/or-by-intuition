@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 import sys
 import tables
+from fractions import Fraction
 from orbook import groom, milp, regen, rwa, tours
 from orbook.bhk import *            # noqa: F401,F403  供表达式使用
 from orbook.disjoint import *       # noqa: F401,F403
@@ -21,6 +22,8 @@ from orbook.network import *        # noqa: F401,F403
 from orbook.rwa import *            # noqa: F401,F403
 from orbook.shortest import *       # noqa: F401,F403
 from orbook.tours import *          # noqa: F401,F403
+from orbook import (colgen, convex, cuts, dp, flows, games, mdp, modeling, queues, schedule, simplex,   # noqa: F401  按模块名使用
+                    stock, trees, uncertain)
 
 BOOK = Path(__file__).resolve().parents[1] / 'book'
 EXP, P = tables.EXP, tables.p
@@ -32,6 +35,14 @@ def priced_len(d, mu):
     """业务 d 在“长度 + 价格”下的最短综合价。"""
     g = {u: {v: w + mu.get(edge(u, v), 0) for v, w in n.items()} for u, n in L.items()}
     return shortest(g, *DEMANDS[d])[0]
+
+
+def repaired(row):
+    """板卡问题的最后一步再加一条约束（剩余写成 s1、s2 的式子），用对偶单纯形修复，返回 (目标行, 各行)。"""
+    goal, rows = tables.board_final()
+    rows['s3'] = {v: Fraction(k) for v, k in row.items()}
+    simplex.dual_simplex(goal, rows)
+    return goal, rows
 
 
 def plan_len(which):

@@ -1,0 +1,8 @@
+def waits(arrive, serve):
+    """一个窗口，先来先服务。返回每位的 (开始, 结束)。"""
+    out, free = [], 0
+    for a, s in zip(arrive, serve):
+        start = max(a, free)                 # 要么自己先到，要么等前一位办完
+        free = start + s
+        out.append((start, free))
+    return out

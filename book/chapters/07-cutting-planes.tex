@@ -1,0 +1,139 @@
+\chapterrule
+\section{割平面：削掉小数角，一个整数点也不碰}
+\label{ch:cutting-planes}
+
+\chapref{integer-programming}给板卡问题加过一条 $x_1+x_2\le4$，线性松弛的上限立刻从 21 降到 20，正好等于手里的整数解，一次分支都省了。
+那条约束是怎么想出来的？能不能让程序自己找？
+这样的约束有两个条件：每个整数可行解都满足它，当前的小数解却违反它。找得到，松弛就紧一分；找得够多，松弛会自己给出整数。
+
+\begin{bookfigure}{fig:cut-polygon}{阴影是线性规划的可行域，圆点是整数可行解。割线削掉右上的一角，没有碰到任何圆点}{板卡问题的可行域、整数点和割线 x1+x2=4}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=100mm,height=60mm,xmin=0,xmax=5.2,ymin=0,ymax=3.7,
+ xlabel={$x_1$（甲）},ylabel={$x_2$（乙）},xtick={0,...,5},ytick={0,...,3}]
+\addplot[fill=blueback,draw=linegray] coordinates {(0,0)(4,0)(3,1.5)(0,3)} \closedcycle;
+\fill[orange!30] (axis cs:4,0)--(axis cs:3,1.5)--(axis cs:2,2)--cycle;
+\addplot[datacolor,line width=1.4pt,domain=.7:4.3] {4-x} node[pos=.05,above right,font=\footnotesize]{$x_1+x_2=4$};
+\addplot[only marks,mark=*,mark size=2.2pt,ink] coordinates {(0,0)(1,0)(2,0)(3,0)(4,0)(0,1)(1,1)(2,1)(3,1)(0,2)(1,2)(2,2)(0,3)};
+\addplot[only marks,mark=x,mark size=3.4pt,datacolor,very thick] coordinates {(3,1.5)};
+\node[anchor=west,font=\footnotesize] at (axis cs:3.12,1.62) {$(3,1.5)$ 被削掉};
+\end{axis}
+\end{tikzpicture}
+\end{bookfigure}
+
+\subsection{先组合，再取整}
+
+电力约束乘 $\frac18$，槽位约束乘 $\frac14$，相加：
+\[
+\tfrac18(6x_1+4x_2)+\tfrac14(x_1+2x_2)\ \le\ \tfrac18\times24+\tfrac14\times6
+\quad\Longrightarrow\quad x_1+x_2\le4.5.
+\]
+这只是把两条旧约束合在一起，还没有得到新东西。新东西来自下一句：\textbf{$x_1,x_2$ 是整数，左边也就是整数，整数不超过 4.5，就不超过 4。}
+
+一般的做法有三步：给约束乘上非负的数再相加；左边的系数向下取整，因为变量不为负，左边只会变小；最后把右边向下取整。
+这样得到的叫 \textbf{Chvátal–Gomory 割}。剩下的问题是乘数怎么挑。
+
+\subsection{乘数写在单纯形的最后一步里}
+
+$x_2=1.5$ 是小数。取出它的那一行，移项，让系数都在左边：
+\[
+x_2=1.5+\tfrac18s_1-\tfrac34s_2\qquad\Longrightarrow\qquad x_2-\tfrac18s_1+\tfrac34s_2=1.5.
+\]
+数据都是整数，所以 $x$ 取整数时，剩余 $s_1,s_2$ 也是整数。
+把每个系数拆成“整数 $+$ 不小于 0 的零头”：$-\frac18=-1+\frac78$，$\frac34=0+\frac34$，$1.5=1+\frac12$。整数部分留在左边，零头移到右边：
+\[
+\underbrace{x_2-s_1-1}_{\text{整数}}=\tfrac12-\left(\tfrac78s_1+\tfrac34s_2\right)\le\tfrac12.
+\]
+左边是整数，又不超过 $\frac12$，那就不超过 0。于是
+\begin{equation}
+\tfrac78s_1+\tfrac34s_2\ \ge\ \tfrac12.
+\label{eq:gomory-cut}
+\end{equation}
+当前的小数解是 $s_1=s_2=0$，左边等于 0，正好违反它；所有整数解都满足它。这叫\term{gomory}{Gomory 割}。
+%@ "$6x_1+5x_2\\le25$" if tables.gomory_rounds()[0][2]==[25,6,5] else "错"
+把 $s_1,s_2$ 换回 $x$，就是 $6x_1+5x_2\le25$。
+
+加上这一行，右端是负数，用一步对偶单纯形修复，再看新的解；还有小数，就再造一条。一轮一轮做下去：
+\begin{booktable}
+\input{generated/tab-gomory}
+\end{booktable}
+\rerun{gomory}
+第 2 轮的割 $5x_1+4x_2\le20$ 说的就是“利润不超过 20”。手里早有利润 20 的 $(4,0)$，证明到这里就完成了。
+后两轮只是让线性规划自己也走到整数点。
+
+\codefile{gomory}{Gomory 割：从小数的一行造割，用对偶单纯形修复}
+
+Gomory 在 1958 年证明，按适当的规则做，有限步之内一定停在整数最优解。
+单靠它却不实用：割越加越多，系数越来越零碎，舍入误差会让“一个整数点也不碰”变成空话。
+求解器的做法是每次加一小批，太多了就转去分支。
+
+\subsection{看懂结构，割可以更有力}
+
+Gomory 割不管问题是什么，都能用。知道问题长什么样，往往能造出更好的。
+
+一根光纤剩 10 格频隙，四条业务来抢，宽度依次是 6、5、5、3，收益依次是 10、8、7、4，每条业务要么全装，要么不装。
+线性松弛把 a 整条装下，再装 $0.8$ 条 b，收益 $16.4$。
+可是 a 和 b 一共 11 格，根本不能都装，所以 $x_a+x_b\le1$。
+一组放不下的业务叫一个\textbf{覆盖}，“不能全选”的约束叫\term{cover-cut}{覆盖割}：组里有几条，就至多选几减一条。
+\begin{booktable}
+\input{generated/tab-cover-cuts}
+\end{booktable}
+两条割加完，再也没有违反的覆盖，解里却还有小数。这时上限是
+%@ [f"${tables.f(cuts.cover_cuts([6,5,5,3],[10,8,7,4],10)[-1][0])}$", f"收益 {dp.knapsack([6,5,5,3],[10,8,7,4],10)[0]}"]
+$15.25$。收益都是整数，所以至多 15；而 b 和 c 恰好占满 10 格，收益 15。没有分支，就证明了最优。
+\rerun{cover-cuts}
+
+\codefile{covercut}{背包的覆盖割：违反哪条，加哪条}
+
+在所有可能的割里，找出当前解违反得最厉害的一条，叫\term{separation}{分离问题}。
+代码里把所有组合都试了一遍，业务一多就不行了。好在分离问题本身往往也是一个小优化问题，可以用专门的算法来解。
+下面的例子就是这样。
+
+\subsection{约束有几十亿亿条，照样能用}
+
+走遍 $n$ 座城市再回来，怎样写成线性规划？令 $x_e=1$ 表示走边 $e$，每座城市恰好连两条走过的边：
+\[
+\min\ \sum_e\ell_ex_e,\qquad \sum_{e\ni v}x_e=2\ \text{（每座城市 }v\text{）}.
+\]
+这还不够：两个互不相连的圈也满足它。要禁止“一群城市自己转圈”，对任意一群城市 $S$，跨过边界的边至少要有两条，有进有出：
+\begin{equation}
+\sum_{e\text{ 的一端在 }S\text{ 内，一端在外}}x_e\ \ge\ 2.
+\label{eq:subtour}
+\end{equation}
+这叫\term{subtour}{断圈约束}。60 座城市时，$S$ 有 $2^{59}-1\approx5.8\times10^{17}$ 种，写都写不下。
+%@ "5.8\\times10^{17}" if 5.7e17<2**59-1<5.8e17 else "错"
+
+不必写全。\textbf{先一条都不加，解完看谁违反了，只加被违反的，再解。}
+少写了约束，得到的仍是下界；直到没有一条被违反，就等于全部写上了。
+在 NSFNET 上走一遍，城市之间的距离取最短路：
+\begin{booktable}
+\input{generated/tab-tour-cuts}
+\end{booktable}
+只加了 3 条，线性规划的解就成了一个完整的圈，长 138，既是下界，又是可行解，所以最优。
+
+怎样在 $2^{n-1}-1$ 个集合里找出被违反的那个？把 $x_e$ 当作管子的粗细，问从起点到另一座城市最多能流过多少水。
+流量不到 2，就有一群城市与外面的联系不到 2，正是要找的 $S$。这就是\chapref{max-flow-min-cut}的最小割，很快就能算出来。
+\textbf{约束有指数多条不要紧，只要能很快找出被违反的那一条。}
+列生成（\chapref{column-generation}）是同一个想法的另一面：变量有指数多个，只在需要时加入。
+
+%@ (lambda r: [f"从 {r['first']:.0f} 升到 {r['value']:.0f}", f"{r['rounds']} 轮", f"{r['cuts']} 条"])(EXP['tour_cuts']['sixty'])
+附录里 60 个随机点的巡回，用同样的办法做了 24 轮，加了 63 条割，下界从 504 升到 564，解里也没有一个小数，于是 564 就是最优长度。
+这个 564 后面还会出现两次：\chapref{projected-dual-ascent}用另一条路算出同样的下界，\chapref{adaptive-large-neighborhood}的启发式找到同样长的路线。
+
+\codefile{subtour}{巡回的断圈割：用最小割找出被违反的约束}
+
+\subsection{割与分支怎样分工}
+
+\begin{itemize}
+\item 在根节点多加几轮割，抬高界，后面的每个节点都受益。
+\item 界的改进越来越慢时，说明割已经钝了，转去分支。
+\item 分支以后还可以继续加割，这叫\textbf{分支切割}，是今天求解器的标准做法。
+\end{itemize}
+通用的割，求解器会自动加。需要你动手的是最后一种情形：你知道自己问题的结构，求解器不知道。
+断圈约束就是例子，不告诉它，它想不出来。
+
+\begin{warningbox}
+割必须对\textbf{所有}整数可行解成立。为了结果好看而加一条“看起来合理”的约束，可能悄悄删掉了最优解，而求解器仍会报告“已证明最优”。
+检查的办法是拿小例子穷举：加割前后，整数最优值必须一样。
+\end{warningbox}
+
+\chapterchecks{cutting-planes}

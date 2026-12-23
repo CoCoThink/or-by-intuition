@@ -1,7 +1,7 @@
 \section{术语表}\label{app:glossary}
 按出现的次序排列，页码指向正文中第一次定义的地方。
 \newcommand{\gl}[4]{\textbf{#2} & #3 & #4 & \hyperref[term:#1]{\pageref*{term:#1}}\\}
-\begingroup\small\renewcommand{\arraystretch}{1.18}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+\begingroup\small\renewcommand{\arraystretch}{1.13}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{36mm}>{\raggedright\arraybackslash}p{38mm}>{\raggedright\arraybackslash}p{71mm}r@{}}
 \toprule 术语 & 英文 & 一句话解释 & 页\\\midrule\endfirsthead
 \toprule 术语 & 英文 & 一句话解释 & 页\\\midrule\endhead
@@ -18,9 +18,25 @@
 \gl{dual}{对偶问题}{dual problem}{给资源标价，寻找最好的界}
 \gl{shadow-price}{影子价格}{shadow price}{多一单位资源，最优值能改善多少}
 \gl{complementary}{互补松弛}{complementary slackness}{资源没用完则价格为 0；价格为正则资源用完}
+\gl{slack}{松弛变量}{slack variable}{约束里没有用完的那部分}
+\gl{basis}{基}{basis}{不强制为 0、由其余变量算出来的那一组变量}
+\gl{reduced}{检验数}{reduced cost}{引入一个新变量时目标的净变化率，也叫降低成本}
+\gl{simplex}{单纯形法}{simplex method}{沿着顶点走，直到没有更好的方向}
+\gl{degenerate}{退化}{degeneracy}{顶点上有基变量也等于 0，换基以后可能原地不动}
+\gl{two-phase}{两阶段法}{two-phase method}{先求一个可行的顶点，再从它出发求最优}
+\gl{sensitivity}{灵敏度分析}{sensitivity analysis}{数据变化多少，结论才会改变}
+\gl{dual-simplex}{对偶单纯形法}{dual simplex method}{保持价格合规，逐步消除不可行}
 \gl{ip}{整数规划}{integer programming}{要求变量取整数的规划}
 \gl{relaxation}{松弛}{relaxation}{去掉一部分约束，得到更容易的问题和一个界}
 \gl{bnb}{分支定界}{branch and bound}{拆分问题，用界排除不可能更好的分支}
+\gl{cut}{割平面}{cutting plane}{整数解都满足、却能切掉小数解的不等式}
+\gl{set-cover}{集合覆盖}{set covering}{选最少的集合，让每个对象至少被盖住一次}
+\gl{approximation}{近似算法}{approximation algorithm}{保证结果不差于最优的某个倍数}
+\gl{facility}{设施选址}{facility location}{开设要付固定费用，服务要付距离，两者一起最小}
+\gl{gomory}{Gomory 割}{Gomory cut}{把约束组合以后取整得到的割}
+\gl{cover-cut}{覆盖割}{cover inequality}{几件东西一起放不下，就至多选其中的几件}
+\gl{separation}{分离问题}{separation problem}{找出一条被当前小数解违反的约束}
+\gl{subtour}{断圈约束}{subtour elimination}{任何一组城市都至少有两条边通向外面}
 \gl{label}{标签}{label}{算法贴在节点上的当前信息，例如距离}
 \gl{relax-edge}{松弛一条边}{edge relaxation}{检查经过这条边是否更近，更近就更新}
 \gl{bellman-ford}{Bellman–Ford}{Bellman–Ford}{反复扫描全部边，允许负边的最短路算法}
@@ -33,10 +49,29 @@
 \gl{consistent}{一致}{consistent}{估计满足三角形不等式}
 \gl{potential}{势}{potential}{给节点赋值，用来改写边长而不改变最短路}
 \gl{spur}{岔开点}{spur node}{新路与旧路第一次分开的节点}
-\gl{disjoint}{分离最短路对}{shortest disjoint paths}{互不共用边（或点）、总长最小的两条路}
-\gl{residual}{残量图}{residual graph}{加入反向弧、允许反悔的图}
-\gl{min-cost-flow}{最小费用流}{minimum-cost flow}{以最低费用送出给定流量}
+\gl{spanning-tree}{生成树}{spanning tree}{连通全部节点、没有圈的一组边}
+\gl{kruskal}{Kruskal 算法}{Kruskal's algorithm}{从最短的边开始挑，会成圈的跳过}
+\gl{union-find}{并查集}{union-find}{合并分组，并判断两点是否同组}
 \gl{np-hard}{NP 难}{NP-hard}{至今没有总能在多项式时间内解完的办法的一大批问题}
+\gl{residual}{残量图}{residual graph}{加入反向弧、允许反悔的图}
+\gl{augmenting}{增广路}{augmenting path}{残量图中还能再多送一些的路}
+\gl{max-flow}{最大流}{maximum flow}{容量限制下，两点之间最多能送的总量}
+\gl{min-cut}{最小割}{minimum cut}{断开两点所需的最小总容量，等于最大流}
+\gl{transport}{运输问题}{transportation problem}{从若干供应点送到若干需求点，总运费最小}
+\gl{min-cost-flow}{最小费用流}{minimum-cost flow}{以最低费用送出给定流量}
+\gl{assignment}{指派问题}{assignment problem}{一人一事，总代价最小}
+\gl{hungarian}{匈牙利算法}{Hungarian algorithm}{调整行列的价格，直到在 0 上配得齐}
+\gl{postman}{中国邮递员问题}{Chinese postman problem}{每条边至少走一遍再回到起点的最短路线}
+\gl{critical-path}{关键路径}{critical path}{决定总工期的那一串工序，一天也不能拖}
+\gl{pert}{计划评审技术}{PERT}{用乐观、一般、悲观三个估计推算工期的分布}
+\gl{johnson}{Johnson 规则}{Johnson's rule}{两道流水工序时，总完工时间最短的排法}
+\gl{lpt}{先长后短}{longest processing time first}{长的先派给最闲的机器，有保证的近似规则}
+\gl{dp}{动态规划}{dynamic programming}{把大决定拆成一串小决定，从后往前算}
+\gl{state}{状态}{state}{影响以后决定的全部信息}
+\gl{knapsack}{背包问题}{knapsack problem}{容量有限，挑总价值最大的一组}
+\gl{pseudo-polynomial}{伪多项式}{pseudo-polynomial}{步数与数值的大小成正比，而不只看规模}
+\gl{dimension}{维数灾难}{curse of dimensionality}{状态多记几项，数量就成倍相乘}
+\gl{disjoint}{分离最短路对}{shortest disjoint paths}{互不共用边（或点）、总长最小的两条路}
 \gl{srlg}{共享风险链路组}{shared risk link group}{会一起失效的一组链路}
 \gl{rcsp}{资源约束最短路}{resource-constrained shortest path}{除了长度，还限制其他累计量的最短路}
 \gl{dominate}{支配}{dominate}{每一项都不差，因此另一个可以丢弃}
@@ -61,9 +96,46 @@
 \gl{front}{帕累托前沿}{Pareto front}{互不支配的方案在目标空间中的集合}
 \gl{unsupported}{非支撑点}{unsupported point}{在前沿上，但任何加权和都选不中的点}
 \gl{lexicographic}{字典序优化}{lexicographic optimization}{按先后次序逐个优化目标}
+\gl{goal}{目标规划}{goal programming}{给每个目标定指标，让超出的部分最少}
 \gl{nds}{非支配排序}{non-dominated sorting}{一层层剥出互不支配的解}
 \gl{nsga}{NSGA-II}{NSGA-II}{按层次和疏密选择的多目标进化算法}
 \gl{hypervolume}{超体积}{hypervolume}{前沿相对参考点所支配的面积或体积}
+\gl{marginal}{边际代价}{marginal cost}{再多一点点时，总代价增加多快}
+\gl{convex}{凸函数}{convex function}{两点的连线不低于曲线，局部最低就是全局最低}
+\gl{gradient}{梯度下降}{gradient descent}{朝下坡最陡的方向一步步走}
+\gl{newton}{牛顿法}{Newton's method}{用抛物面贴住曲线，直接跳到碗底}
+\gl{kkt}{KKT 条件}{KKT conditions}{有约束时的最优条件：坡度与价格平衡}
+\gl{interior-point}{内点法}{interior-point method}{用对数障碍离开边界，从区域内部走向最优}
+\gl{frank-wolfe}{Frank–Wolfe 算法}{Frank–Wolfe algorithm}{每轮把目标换成切线，解一次线性问题再混合}
+\gl{regret}{后悔值}{regret}{与事后看来最好的选择相差多少}
+\gl{evpi}{完全信息的价值}{expected value of perfect information}{事先知道结果，平均能多得多少}
+\gl{decision-tree}{决策树}{decision tree}{把决定和偶然交替画出来，从右往左算}
+\gl{bayes}{Bayes 公式}{Bayes' rule}{用新消息修正原来的概率}
+\gl{utility}{效用}{utility}{把钱换算成感受，用来比较有风险的选择}
+\gl{ahp}{层次分析法}{analytic hierarchy process}{用两两比较求权重，并检查前后是否一致}
+\gl{two-stage}{两阶段随机规划}{two-stage stochastic programming}{今天的决定共用一份，明天按情形各自补救}
+\gl{lshaped}{L 形切割法}{L-shaped method}{用切线逼近以后的平均费用，属于 Benders 分解}
+\gl{robust}{鲁棒优化}{robust optimization}{在规定范围内的最坏情形下仍尽量好}
+\gl{eoq}{经济订货批量}{economic order quantity}{使进货费与保管费之和最小的批量}
+\gl{lot-size}{Wagner–Whitin 算法}{Wagner–Whitin algorithm}{各期需求不同时，用动态规划决定何时进货}
+\gl{newsvendor}{报童问题}{newsvendor problem}{只能订一次、需求不确定时订多少}
+\gl{safety-stock}{安全库存}{safety stock}{为等货期间的波动多留的数量}
+\gl{little}{Little 公式}{Little's law}{平均个数等于到达的快慢乘以平均停留时间}
+\gl{poisson}{泊松到达}{Poisson arrivals}{请求互不相干，任何时刻都同样可能到来}
+\gl{mm1}{M/M/1 排队}{M/M/1 queue}{泊松到达、时长无记忆、一个窗口的队伍}
+\gl{erlang}{Erlang B 公式}{Erlang B formula}{没有等待席时，请求被拒绝的比例}
+\gl{blocking}{阻塞率}{blocking probability}{被拒绝的请求所占的比例}
+\gl{simulation}{离散事件仿真}{discrete-event simulation}{按时间次序处理一件件事，再统计结果}
+\gl{markov-chain}{马尔可夫链}{Markov chain}{明天只取决于今天的随机过程}
+\gl{stationary}{稳态分布}{stationary distribution}{长期来看，处在各个状态的时间比例}
+\gl{mdp}{马尔可夫决策过程}{Markov decision process}{状态、行动、概率与收益合成的长期决策模型}
+\gl{value-iteration}{值迭代}{value iteration}{反复往前多看一步，直到各状态的价值不再变化}
+\gl{mixed-strategy}{混合策略}{mixed strategy}{按一定比例随机选，不让对手猜到}
+\gl{zero-sum}{零和博弈}{zero-sum game}{一方的损失就是另一方的收获}
+\gl{minimax}{极小极大定理}{minimax theorem}{我能保证的最小损失等于对手能保证的最大收获}
+\gl{nash}{纳什均衡}{Nash equilibrium}{谁单独改变选择都不会更好的局面}
+\gl{braess}{Braess 悖论}{Braess's paradox}{多修一条路，各走各的反而都更慢}
+\gl{shapley}{Shapley 值}{Shapley value}{对所有先后次序取平均，分摊合作的费用}
 \gl{rwa}{路由与波长分配}{RWA}{为每条业务选一条路和一个波长}
 \gl{conflict}{冲突图}{conflict graph}{不能同波长的光路之间连边的图}
 \gl{symmetry}{对称性}{symmetry}{重命名后不变的方案，使搜索重复劳动}
@@ -71,11 +143,9 @@
 \gl{rsa}{路由与频谱分配}{RSA}{为每条业务选一条路和一段连续频隙}
 \gl{fragmentation}{碎片}{fragmentation}{空闲总量够，却凑不出连续的一段}
 \gl{colgen}{列生成}{column generation}{只在需要时生成变量的线性规划解法}
-\gl{reduced}{降低成本}{reduced cost}{引入一个新变量，目标的净变化率}
 \gl{ksp}{KSP 路线}{K shortest paths}{先备候选路，再决定次序、波长和改进}
 \gl{regen}{再生器}{regenerator}{重新发出信号，使传输距离重新计算}
 \gl{dssr}{递减状态空间松弛}{decremental state space relaxation}{先允许走回头路，只对出问题的城市收紧}
-\gl{union-find}{并查集}{union-find}{合并分组，并判断两点是否同组}
 \gl{shared-protection}{共享保护}{shared protection}{不会同时启用的备用资源，几条业务合用一份}
 \gl{grooming}{业务疏导}{traffic grooming}{把小业务拼进大容量光路，必要时中途换乘}
 \end{longtable}\endgroup

@@ -1,0 +1,11 @@
+def criteria(cost, prob):
+    """cost[方案][情形] 越小越好。返回各准则选中的方案，以及完全信息的价值。"""
+    S = range(len(prob))
+    ideal = [min(c[s] for c in cost.values()) for s in S]    # 事先知道情形时的费用
+    mean = {x: sum(p * v for p, v in zip(prob, c)) for x, c in cost.items()}
+    regret = {x: max(c[s] - ideal[s] for s in S) for x, c in cost.items()}
+    pick = lambda score: min(score, key=score.get)
+    best = {'最坏最好': pick({x: max(c) for x, c in cost.items()}),
+            '最好最好': pick({x: min(c) for x, c in cost.items()}),
+            '后悔最小': pick(regret), '平均最好': pick(mean)}
+    return best, mean, regret, min(mean.values()) - sum(p * v for p, v in zip(prob, ideal))

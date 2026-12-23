@@ -1,0 +1,7 @@
+def eoq(demand, setup, hold):
+    """一年用 demand 件，每次进货付 setup，每件存一年付 hold。返回 (最好的批量, 年费用)。"""
+    q = sqrt(2 * setup * demand / hold)
+    return q, yearly_cost(q, demand, setup, hold)
+
+def yearly_cost(q, demand, setup, hold):
+    return setup * demand / q + hold * q / 2          # 进货费 + 平均存 q/2 件的保管费

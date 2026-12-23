@@ -44,7 +44,8 @@ def solve_master(adj, demands, W, penalty, links, cols):
         A_eq[row_d[d], j] = 1
         for e in edges_of(p):
             A_ub[row_e[e], j] = 1
-    r = linprog(cost, A_ub=A_ub.tocsr(), b_ub=np.full(len(links), W), A_eq=A_eq.tocsr(),
+    room = [W[e] if isinstance(W, dict) else W for e in links]    # 各光纤的波长数可以不同
+    r = linprog(cost, A_ub=A_ub.tocsr(), b_ub=room, A_eq=A_eq.tocsr(),
                 b_eq=np.ones(m), bounds=(0, None), method='highs')
     pi = dict(zip(names, r.eqlin.marginals))
     mu = {e: max(0.0, -v) for e, v in zip(links, r.ineqlin.marginals)}

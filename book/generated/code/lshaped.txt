@@ -1,0 +1,18 @@
+def buy_ahead(now, later, scenes, tol=1e-9):
+    """先以单价 now 买 x，不够再以 later 补。用切线逼近“以后平均要补多少钱”。
+
+    scenes: [(概率, 需求)]。返回最好的 x，以及每轮的 (x, 下界, 上界, 切线斜率, 切线截距)。
+    """
+    cuts, rows, best = [], [], (inf, None)
+    while True:                              # 主问题：变量是 x 与估计的补买费 θ >= 0
+        r = linprog([now, 1], A_ub=[[k, -1] for k, _ in cuts] or None,
+                    b_ub=[-c for _, c in cuts] or None, bounds=[(0, None), (0, None)])
+        x, low = r.x[0], r.fun
+        short = [(p, d) for p, d in scenes if d > x]
+        k = -later * sum(p for p, _ in short)                # 多买一单位，平均少补多少
+        c = later * sum(p * d for p, d in short)
+        best = min(best, (now * x + k * x + c, x))
+        rows.append((x, low, best[0], k, c))
+        if best[0] - low <= tol:
+            return best[1], rows
+        cuts.append((k, c))

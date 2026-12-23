@@ -1,0 +1,158 @@
+\chapterrule
+\section{非线性规划：越挤越慢时，流量怎样分？}
+\label{ch:nonlinear-programming}
+
+前面一直假定，一根光纤上走多少业务，每条业务的代价都一样。
+真实的网络不是这样：车越多路越慢，包越多排队越久。目标里出现了 $x^2$，单纯形法就用不上了，最好的点也不一定在顶点上。
+本章从两条路分 12 份流量开始，看清什么样的非线性问题好解，怎样解，又怎样证明已经最优。
+
+\subsection{两条路，12 份流量}
+
+从 A 到 F 有两条路线。北线走 $x$ 份流量时，每份要用时 $4+x$；南线走 $y$ 份时，每份要用时 $10+\frac y2$。
+一共 12 份，怎样分，总用时最少？
+
+北线起步快，先都走北线：每份要 $4+12=16$，总用时 192。都走南线：$10+6=16$，也是 192。各走一半呢？
+%@ (lambda T: f"6\\times10+6\\times13={T(6):.0f}")(lambda x: x*(4+x)+(12-x)*(10+(12-x)/2))
+\[
+6\times10+6\times13=138.
+\]
+省下的 54 是怎么来的？把 $y=12-x$ 代进去，总用时是
+\[
+T(x)=x(4+x)+(12-x)\Big(10+\frac{12-x}2\Big)=1.5x^2-18x+192,
+\]
+它的图像是一只碗（图~\ref{fig:marginal} 左），碗底正好在 $x=6$。
+
+\begin{bookfigure}{fig:marginal}{左：总用时像一只碗，最低点在 $x=6$。右：最低点处，两条路的边际用时相等}{左图为总用时曲线，右图为两条路边际用时的两条直线，交点在 x=6、高 16}
+\begin{tikzpicture}
+\begin{axis}[bookaxis,width=74mm,height=52mm,xmin=0,xmax=12.6,ymin=130,ymax=200,xlabel={北线流量 $x$},ylabel={总用时},xtick={0,3,6,9,12},ytick={138,165,192}]
+\addplot[datacolor,line width=1.4pt,domain=0:12,samples=60] {1.5*x^2-18*x+192};
+\addplot[only marks,mark=*,mark size=2pt,ink] coordinates {(6,138)};
+\node[anchor=south,font=\footnotesize] at (axis cs:6,140) {$138$};
+\end{axis}
+\begin{scope}[xshift=84mm]
+\begin{axis}[bookaxis,width=74mm,height=52mm,xmin=0,xmax=12.6,ymin=0,ymax=30,xlabel={北线流量 $x$},ylabel={再多一份的代价},xtick={0,3,6,9,12},ytick={0,16,28}]
+\addplot[datacolor,line width=1.4pt,domain=0:12] {4+2*x} node[pos=.86,left=2pt,font=\footnotesize]{北线 $4+2x$};
+\addplot[blue,line width=1.4pt,dashed,domain=0:12] {22-x} node[pos=.12,above right,font=\footnotesize]{南线 $10+y$};
+\addplot[only marks,mark=*,mark size=2pt,ink] coordinates {(6,16)};
+\end{axis}
+\end{scope}
+\end{tikzpicture}
+\end{bookfigure}
+
+碗底有一个更好记的特征。在北线再加一小份流量，总用时增加多少？它自己要花 $4+x$，还让原来的 $x$ 份每份都慢了一点，合计 $4+2x$。
+这叫\term{marginal}{边际代价}：再多一点点，总代价增加多快。南线的边际代价是 $10+y$。
+
+若北线的边际代价比南线高，把一小份从北线挪到南线，总用时就会下降；反过来也一样。所以最好的分法一定满足
+\[
+4+2x=10+y,\qquad x+y=12\quad\Longrightarrow\quad x=6,\ y=6,\ \text{两边都是 }16.
+\]
+\textbf{在用的路，边际代价都相等；没用的路，边际代价不会更低。}\chapref{matrix-games}会看到，如果每个人只顾自己的用时，分出来的就不是这个结果。
+
+\subsection{碗形的问题，局部最好就是全局最好}
+
+邻域搜索最怕停在“附近最好、别处更好”的地方（\chapref{neighborhood-search}）。碗形的函数没有这个烦恼：从碗里任何一点出发，只要不断往下走，都会走到同一个底。
+
+准确的说法是：曲线上任取两点连一条线段，线段都不在曲线下方，这样的函数叫\term{convex}{凸函数}。
+假如 $x$ 只是局部最好，别处有更低的点 $z$，那么从 $x$ 到 $z$ 的线段一路往下，曲线又不高于线段，刚离开 $x$ 就会变低，与局部最好矛盾。
+
+怎样判断？导数越来越大，也就是边际代价越来越高，就是凸的；几个凸函数相加，仍然是凸的；一次函数也算凸的。
+拥挤造成的代价大多如此。反过来，\textbf{批量越大越便宜}的费用不是凸的。
+%@ (lambda T: [f"均分要 {T(6):.0f}", f"只要 {T(0):.0f}"])(lambda x: x*(10-x/2)+(12-x)*(10-(12-x)/2))
+比如每份费用是 $10-\frac x2$，12 份均分要 84，全走一条只要 48：最好的点跑到了两端，中间那个“边际相等”的点反而是最差的。
+这时就要回到\chapref{binary-modeling}的开关，或者用启发式。
+
+\subsection{沿着坡往下走，一步迈多大}
+
+变量多了，没法直接解方程，就一步一步走。$T'(x)=3x-18$ 是坡度，为负说明往右是下坡。
+每次朝下坡方向走，步子等于“步长 $\times$ 坡度”，叫\term{gradient}{梯度下降}。从 $x=0$ 出发，试四种步长：
+\begin{booktable}
+\input{generated/tab-descend}
+\end{booktable}
+步长太小，走得慢；太大，跨过碗底，越跨越远。
+步长也可以每次现找。方向定了，只剩一个数要选：比较区间里的两个点，较高那个点的外侧不会有最低点，整段丢掉，区间很快就缩到一点。
+两个点按 $0.618$ 的比例摆放时，每轮只需新算一个，叫\textbf{黄金分割法}。
+
+多个变量时，把每个方向的坡度排成一列，就是\textbf{梯度}，做法不变。
+\rerun{descend}
+
+还可以看得更远一点：坡度变化的快慢（二阶导数）在这里是 3，用“坡度除以它”作步子，$0-(-18)/3=6$，一步到底。
+这叫\term{newton}{牛顿法}：在当前点用一只抛物线形的碗贴住曲线，直接跳到这只碗的底。真实的曲线不是抛物线，多跳几次就行，通常不到十次。
+变量很多时，二阶导数是一张很大的表，算起来太贵；\textbf{拟牛顿法}只看最近几步的坡度怎样变化，由此估出这张表，软件里用得最多。
+
+\codefile{descend}{梯度下降：沿坡度的反方向走}
+
+\subsection{有约束时：墙会把你推回来}
+
+北线今天只能走 5 份，即 $x\le5$。碗底在 $x=6$，够不着，最好的点停在墙边：
+%@ (lambda T: f"$T(5)={tables.f(T(5))}$")(lambda x: 1.5*x*x-18*x+192)
+$x=5$，$T(5)=139.5$。那里的坡度不是 0，而是 $3\times5-18=-3$：还想往右走，被墙挡住了。
+
+给墙标一个价：越过一份付 $\lambda$。要让“坡度加罚金”正好为 0，$\lambda=3$。
+它的含义和以前一样：北线多一份容量，总用时大约少 3。把这几条写在一起，就是 \term{kkt}{KKT 条件}：
+\begin{itemize}
+\item 满足约束：$x\le5$；
+\item 价格不为负：$\lambda\ge0$；
+\item 坡度与价格平衡：$T'(x)+\lambda=0$；
+\item 没用满的约束不收钱：$\lambda\,(5-x)=0$。
+\end{itemize}
+最后一条就是\chapref{linear-programming-duality}的互补松弛。目标和约束都是凸的时候，满足这四条就是全局最优；线性规划的最优性条件是它的特例。
+
+\subsection{从内部穿过去：内点法}
+
+单纯形法贴着边界走。另一种办法是待在区域内部，用一道“无形的墙”不让自己碰到边界。
+还是板卡问题：把每项剩余的对数加进利润，
+\[
+\max\ 5x_1+4x_2+\mu\big(\ln s_1+\ln s_2+\ln x_1+\ln x_2\big).
+\]
+剩余趋近 0 时，对数趋近负无穷，所以最优点一定离墙有一段距离。$\mu$ 大，离得远；$\mu$ 逐渐变小，就慢慢贴近真正的最优解。
+每一步都是没有约束的光滑问题，用牛顿法几步解完，再把 $\mu$ 缩小到十分之一：
+\begin{booktable}
+\input{generated/tab-barrier}
+\end{booktable}
+同时得到的还有价格 $y_i=\mu/s_i$，它给出一个上界。上界与利润之差恰好是 $4\mu$，也就是墙的个数乘以 $\mu$，要多准就能多准。
+这就是\term{interior-point}{内点法}。它要走的步数随规模增长得非常慢，几十步就能解几十万个变量的线性规划，今天的求解器都带着它。
+反过来也行：先允许越界，越界就罚款，罚金一轮轮加重，从外面走向边界，这叫\textbf{罚函数法}。
+\rerun{barrier}
+
+\codefile{barrier}{障碍法：牛顿法加上不许碰边界的步长}
+
+\subsection{放到整张网上：每一步还是最短路}
+
+六条业务都可以拆开走，光纤 $e$ 上有 $x_e$ 份流量时，每份的代价是 $\ell_e(1+\frac{x_e}4)$，越挤越贵。怎样分，总代价最小？
+路有很多条，边际相等的方程写不完。\term{frank-wolfe}{Frank–Wolfe 算法}把它变成一串最短路：
+\begin{enumerate}
+\item 在当前的分法上，算出每根光纤的边际代价 $\ell_e(1+\frac{x_e}2)$；
+\item 以它为长度，每条业务各走最短路，得到另一种分法；
+\item 把一部分流量从旧分法挪到新分法，挪多少，取使总代价最低的比例；重复。
+\end{enumerate}
+第 2 步还顺便给出下界。凸函数总在它的切线上方，所以任何分法的总代价，都不低于切线在那里的高度；而切线是一次式，它的最小值正好由最短路算出。
+\begin{booktable}
+\input{generated/tab-split}
+\end{booktable}
+六城网 10 轮以后，上下界相差不到 $0.3$；NSFNET 上 100 条业务，200 轮后相差不到万分之一。
+\rerun{split}
+
+起初靠得快，后来越来越慢，这是它的特点。交通规划里的大网常用它，因为最短路算得飞快，内存也只要存每根光纤的流量。
+
+\codefile{frankwolfe}{Frank–Wolfe：边际代价作边长，最短路给方向，也给下界}
+
+\begin{proofbox}[title={{\symboliconfont ★} 选读：KKT 为什么足够}]
+求 $\min f(\vect x)$，满足 $g_i(\vect x)\le0$，$f$ 和 $g_i$ 都是凸函数。设 $\vect x^*$ 可行，$\lambda_i\ge0$，$\lambda_ig_i(\vect x^*)=0$，并且 $\nabla f(\vect x^*)+\sum_i\lambda_i\nabla g_i(\vect x^*)=0$。
+
+令 $F=f+\sum_i\lambda_ig_i$，它是凸函数，在 $\vect x^*$ 处坡度为 0，所以 $\vect x^*$ 是 $F$ 的最低点。对任何可行的 $\vect x$，
+\[
+f(\vect x)\ \ge\ f(\vect x)+\sum_i\lambda_ig_i(\vect x)=F(\vect x)\ \ge\ F(\vect x^*)=f(\vect x^*).
+\]
+第一个不等号因为 $\lambda_i\ge0$ 而 $g_i(\vect x)\le0$，最后一个等号因为互补松弛。这与\chapref{lagrangian-relaxation}的下界是同一个式子。
+\end{proofbox}
+
+\begin{warningbox}
+先问凸不凸，再选算法。
+\begin{itemize}
+\item 凸的：放心用求解器，得到的就是全局最优。最常见的是\textbf{二次规划}：目标是碗形的二次式，约束都是一次式。
+\item 不凸的：梯度类算法只能保证停在某个局部最低点。换几十个起点各跑一次，取最好的，并且如实说明没有最优性证明。
+\item 既有整数又有非线性：先看能不能把曲线换成折线，变回线性整数规划。
+\end{itemize}
+\end{warningbox}
+
+\chapterchecks{nonlinear-programming}
