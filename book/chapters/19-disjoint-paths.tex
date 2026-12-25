@@ -6,6 +6,9 @@
 两条路不能共用任何一根光纤，否则一断全断。
 本章求\textbf{总长最小}的一对不共用光纤的路，叫作\term{disjoint}{分离最短路对}。
 
+\recap{\chapref{max-flow-min-cut}的残量图：沿反向弧走，表示请先来的让开。\chapref{dijkstra}的 Bellman–Ford：有负边也能求最短路。
+\chapref{a-star}的势：边长统一改过以后，每条路只差同一个数，谁最短不变。}
+
 \subsection{先选最短的，再选剩下最短的，为什么不对？}
 
 最顺手的做法是贪心：先取最短路 A–B–E–F，长 12；把它用过的三根光纤删掉，在剩下的网里再求一次最短路，得到 A–C–D–F，长 17。
@@ -136,3 +139,6 @@ $d(v)$ 是最短长度，绕道 $u$ 再到 $v$ 不会更短，即 $d(v)\le d(u)+
 \end{itemize}
 
 \chapterchecks{disjoint-paths}
+
+\par\smallskip
+做法和理由都有了。下一章把每条边长改成多少、抵消以后剩下什么，一步一步算出来。

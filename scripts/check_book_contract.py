@@ -25,6 +25,19 @@ def body(path):
     return '\n'.join(x for x in path.read_text().splitlines() if not x.lstrip().startswith('%'))
 
 
+def argument(t, macro):
+    """宏 \\macro{……} 的参数，花括号可以嵌套；没有这个宏时返回空串。"""
+    start = t.find(f'\\{macro}{{')
+    if start < 0:
+        return ''
+    start = i = start + len(macro) + 2
+    depth = 1
+    while depth:
+        depth += {'{': 1, '}': -1}.get(t[i], 0)
+        i += 1
+    return t[start:i - 1]
+
+
 main = body(BOOK / 'main.tex')
 order = re.findall(r'\\input\{chapters/([^}]+)\}', main)
 files = {p.stem: p for p in (BOOK / 'chapters').glob('*.tex')}
@@ -47,6 +60,13 @@ for name, slug in zip(chapters, slugs):
     need(f'\\label{{ch:{slug}}}' in t, f'{name}：缺少标签 ch:{slug}')
     need(t.count('\\chapterchecks{') == 1 and f'\\chapterchecks{{{slug}}}' in t, f'{name}：应有且只有一个 \\chapterchecks{{{slug}}}')
     need(f'\\mapchapter{{{slug}}}' in parts, f'part-maps.tex：地图里没有 {slug}')
+    # “接着用”复述本章要用到的旧结论：第 1 章不需要，其余各章恰好一段，而且只能引前面的章
+    count = t.count('\\recap{')
+    need(count == (slug != slugs[0]), f'{name}：“接着用”有 {count} 段，除第 1 章外应当恰好一段')
+    back = re.findall(r'\\chapref\{([^}]+)\}', argument(t, 'recap'))
+    need(back or slug == slugs[0], f'{name}：“接着用”没有说明结论出自哪一章')
+    late = [s for s in back if s in slugs[slugs.index(slug):]]
+    need(not late, f'{name}：“接着用”引用了还没读到的章 {late}')
 for name, t in {**text, **{f'exercises/{k}': v for k, v in exercises.items()}, 'part-maps': parts}.items():
     need(re.search(r'第\s*\d+\s*章', t) is None, f'{name}：写死了章号，请用 \\chapref')
     need(re.search(r'第[一二三四五六七八九十]+部分', t) is None, f'{name}：写死了部分号，请用 \\partref')

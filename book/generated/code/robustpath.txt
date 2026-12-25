@@ -1,7 +1,7 @@
 def robust_path(adj, extra, s, t, gamma):
     """每段可能多走 extra[e]，但最多 gamma 段同时变坏。返回 (最坏情况的长度, 路)。"""
     best = (inf, None)
-    for theta in {0, *extra.values()}:       # 枚举“一份保险多少钱”，每次一个最短路
+    for theta in {0, *extra.values()}:       # 枚举“每份应急款多少”，每次一个最短路
         over = lambda u, v: max(0, extra[edge(u, v)] - theta)
         g = {u: {v: w + over(u, v) for v, w in n.items()} for u, n in adj.items()}
         d, p = shortest(g, s, t)

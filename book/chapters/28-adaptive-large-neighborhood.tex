@@ -7,6 +7,8 @@
 \term{alns}{自适应大邻域搜索}（ALNS）更进一步：准备好几种拆法和装法，让程序根据战绩决定多用哪一种。
 这个框架由 Ropke 与 Pisinger 在取送货问题上提出，如今常用于各类路径、排班和网络规划问题。
 
+\recap{\chapref{neighborhood-search}的模拟退火：变差 $\Delta$ 时，以概率 $\exp(-\Delta/T)$ 接受，温度 $T$ 越低越挑剔。$D_{uv}$ 仍是两座城市之间的最短距离。}
+
 \subsection{手算一轮：拆 D 和 E}
 
 从 A–B–E–F–D–C 出发，长 29，它是相邻交换的局部最优。拆掉 D 和 E，剩下 A–B–F–C，长 $3+9+8+6=26$。
@@ -115,3 +117,6 @@ ALNS 的优势在约束多的问题上：时间窗、容量、兼容性都放进
 \end{warningbox}
 
 \chapterchecks{adaptive-large-neighborhood}
+
+\par\smallskip
+到这里，方案好不好都只用一个数来量。采购要便宜，运维要短，两个数各有各的“最好”时，该怎样比？

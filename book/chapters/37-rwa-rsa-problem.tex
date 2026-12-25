@@ -3,6 +3,10 @@
 \label{ch:rwa-rsa-problem}
 
 序章的六条业务现在有了名字。给每条业务选一条路，再配一个波长，叫作\term{rwa}{路由与波长分配}（Routing and Wavelength Assignment，RWA）。
+
+\recap{\chapref{variables-constraints-objective}的写法：六条业务，每根光纤 2 个波长，选不选某条路用 0-1 变量表示；最优总长是 53。
+\chapref{minimum-spanning-tree}的 NP 难：至今没有人找到在所有情况下都快的算法。}
+
 规则只有两条：
 \begin{itemize}
 \item \textbf{互斥}：同一根光纤上，一个波长只给一条业务。
@@ -51,7 +55,7 @@
 
 \subsection{写成整数规划}
 
-让 $x_{d,p,w}=1$ 表示业务 $d$ 走路 $p$、用波长 $w$，$y_d=1$ 表示拒绝：
+让 $x_{d,p,w}=1$ 表示业务 $d$ 走路 $p$、用波长 $w$，$y_d=1$ 表示拒绝。目标是总长 $\ell_p$ 之和，每拒绝一条再罚 $M$：
 \begin{equation}
 \begin{aligned}
 \min\ &\sum_{d,p,w}\ell_p\,x_{d,p,w}+M\sum_dy_d\\
@@ -63,7 +67,7 @@
 \end{equation}
 第二行里，$p\ni e$ 表示“经过光纤 $e$ 的路”。固定一根光纤、一个波长，把所有想占用它的选择加起来，不许超过 1。
 “一致”已经藏在变量里：整条路只有一个 $w$。
-六条业务共有 36 条简单路，乘 2 个波长是 72 个变量，求解器立刻给出 53。
+六条业务共有 36 条简单路，乘 2 个波长是 72 个 $x$，再加 6 个 $y$，求解器立刻给出 53。
 %@ ["共有 36 条简单路" if sum(len(list(simple_paths(L,*st))) for st in DEMANDS.values())==36 else "错", "给出 53" if milp.rwa_ilp(L,DEMANDS,2)[:2]==(53,0) else "错"]
 
 放大之后有两个障碍。
@@ -164,3 +168,6 @@ QPSK & 50 Gb/s & 30（百公里） & $8+1=9$\\
 \end{warningbox}
 
 \chapterchecks{rwa-rsa-problem}
+
+\par\smallskip
+问题写清楚了，变量却多得写不下。下一章会看到，绝大多数变量根本不用写出来，也能证明一个可靠的下界。

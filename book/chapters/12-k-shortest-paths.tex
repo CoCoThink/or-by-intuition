@@ -5,6 +5,9 @@
 序章的 d4 被拒绝，是因为只给了它一条路。多备几条候选，放不下第一条就试第二条，这是业界处理光网络选路最常见的起点。
 问题是：第二短、第三短的路怎样不重不漏地找出来？
 
+%@ "、".join(str(length(L,q)) for q in sorted(simple_paths(L,'A','F'), key=lambda q: length(L,q)))
+\recap{\chapref{dijkstra}的最短路算法，边长不为负时一次给出答案；本章把它当作零件反复调用。\chapref{variables-constraints-objective}的表：A 到 F 的 8 条简单路，长度依次是 12、13、14、17、24、25、27、28。}
+
 \subsection{不能简单地“删一条边再算”}
 
 最短路是 A–B–E–F。第二短的路至少有一条边与它不同，于是可以依次删去 A–B、B–E、E–F，各求一次最短路，取最好的。

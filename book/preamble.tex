@@ -113,6 +113,8 @@
 \newcommand{\mapchapter}[2]{\hyperref[ch:#1]{第~\ref*{ch:#1}~章 · #2}}
 \renewcommand{\thepart}{\chinese{part}}
 \newcommand{\partref}[1]{\hyperref[part:#1]{第\ref*{part:#1}部分}}
+% 章首“接着用”：一两句话复述本章要用到的旧结论。检查脚本据此核对先修次序。
+\newcommand{\recap}[1]{\par\smallskip\noindent{\small{\sffamily\bfseries\color{blue}接着用}\enspace #1\par}\smallskip}
 \newcommand{\term}[2]{\phantomsection\label{term:#1}\textbf{#2}}
 \newcommand{\eyebrow}[1]{{\sffamily\bfseries\footnotesize\color{blue}#1}}
 

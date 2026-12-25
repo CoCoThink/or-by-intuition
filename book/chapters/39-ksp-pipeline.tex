@@ -6,6 +6,9 @@
 业界最常见的办法是把它拆成流水线：先用 K 短路给每条业务备好几条候选，再按某个次序逐条放进网络，最后反复调整。
 这条技术路线叫 \term{ksp}{KSP 路线}（K Shortest Paths）。它快、好懂、容易加规则，本章逐段拆开，看每一段各贡献多少。
 
+\recap{\chapref{k-shortest-paths}：给两座城市，按长度依次列出前 $K$ 条路。\chapref{rwa-rsa-problem}的首次命中：在沿途处处空闲的波长里取编号最小的。
+\chapref{adaptive-large-neighborhood}：拆掉一片，重新装好，变差也按概率接受。\chapref{column-generation}：不找方案，只给下界。}
+
 \begin{bookfigure}{fig:ksp-pipeline}{KSP 路线的五个环节。前三个得到可行方案，第四个改进它，第五个说明还能改进多少}{五个方框依次相连的流水线图，改进环节有一条返回箭头}
 \begin{tikzpicture}[x=1mm,y=1mm,box/.style={draw=linegray,fill=paper,rounded corners=2pt,align=center,font=\footnotesize,minimum width=25mm,minimum height=14mm},>=stealth]
 \node[box] (a) at (0,0) {① 候选路\\K 短路 + 过滤};

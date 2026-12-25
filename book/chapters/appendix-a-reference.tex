@@ -40,13 +40,16 @@ $s_1,\ s_2$ & 松弛变量，资源的剩余量 & 第~\ref*{ch:simplex-method}~�
 $O(\cdot)$ & 步数的增长量级，忽略固定倍数 & 第~\ref*{ch:dijkstra}~章\\
 $d(v)$ & 从起点到 $v$ 的当前最短距离 & 第~\ref*{ch:dijkstra}~章\\
 $h(v)$ & 从 $v$ 到终点的估计 & 第~\ref*{ch:a-star}~章\\
+$D_{uv}$ & 从 $u$ 到 $v$ 的最短距离，中途经过谁不限 & 第~\ref*{ch:bellman-held-karp}~章\\
 $K$ & 每条业务的候选路条数 & 第~\ref*{ch:k-shortest-paths}~章\\
 $V(\cdot)$ & 从某个状态起，以后最多能得多少或最少要花多少 & 第~\ref*{ch:dynamic-programming}~章\\
 $f(S,v)$ & 访问完集合 $S$、停在 $v$ 的最短长度 & 第~\ref*{ch:bellman-held-karp}~章\\
 $\lambda$ & 罚款单价；带下标 $\lambda_e$ 时为光纤 $e$ 的价格 & 第~\ref*{ch:lagrangian-relaxation}~章\\
 $\lambda_1,\lambda_2$ & 在光网络语境中表示第 1、第 2 个波长 & 序章\\
 $\lambda,\ \mu,\ \rho$ & 排队一章专用：到达率、服务率、忙的时间占比 & 第~\ref*{ch:queueing}~章\\
+$\mu$ & 内点法专用：“无形的墙”有多强，逐步缩小到 0 & 第~\ref*{ch:nonlinear-programming}~章\\
 $\Gamma$ & 鲁棒优化中，最多几个数据同时变坏 & 第~\ref*{ch:stochastic-robust}~章\\
+$\Delta,\ T$ & 一次改动让长度增加多少；模拟退火的温度 & 第~\ref*{ch:neighborhood-search}~章\\
 $L(\boldsymbol\lambda)$ & 拉格朗日松弛给出的下界 & 第~\ref*{ch:lagrangian-relaxation}~章\\
 $g_e,\ \alpha_k$ & 次梯度“负载 $-W$”、第 $k$ 轮的步长 & 第~\ref*{ch:projected-dual-ascent}~章\\
 $\pi_d,\ \mu_e$ & 主问题中业务 $d$、光纤 $e$ 的对偶价格 & 第~\ref*{ch:column-generation}~章\\
@@ -57,6 +60,37 @@ $M$ & 拒绝一条业务的罚金，或足够大的常数 & 第~\ref*{ch:variabl
 \end{booktable}
 求和、取最小、取整等通用记号见书前的“写给谁，怎么读”。
 $\lambda$ 同时表示价格、波长和到达率，这是几个领域各自的惯例。凡是可能混淆的地方，正文都写成“波长 $\lambda_1$”或“价格 $\lambda_e$”。
+
+\clearpage
+\subsection{数学小抄}\label{app:math}
+正文第一次用到这些工具时，都会用当时的例子讲一遍。想不起来时，在这里查；最右边是细讲它的那一章。
+%@ ["$8+3=11$" if 2*4+3*1==11 else "错", "$4!=24$" if math.factorial(4)==24 else "错", f"\\approx{math.exp(-.5):.2f}$"]
+\begin{booktable}
+\begin{tabularx}{\linewidth}{@{}p{22mm}Xp{56mm}l@{}}
+\toprule
+工具 & 一句话说清 & 小例子 & 章\\\midrule
+斜率 & 横着走 1，竖着变多少 & $3x+2$ 的斜率是 3 & \ref{ch:sensitivity-analysis}\\
+向量、矩阵 & 一列数、一张数表。行与列相乘，是对应的数相乘再相加 & $(2,3)$ 乘 $(4,1)$，得 $8+3=11$ & \ref{ch:linear-programming-duality}\\
+对数 $\ln x$ & $e\approx2.718$ 的多少次方等于 $x$；它把乘法变成加法 & $\ln(ab)=\ln a+\ln b$ & \ref{ch:dijkstra}\\
+方差、标准差 & 通常离平均有多远：偏离的平方取平均，叫方差；再开平方，叫标准差 & 2 和 6 平均是 4，方差 4，标准差 2 & \ref{ch:project-planning}\\
+正态分布 & 许多互不影响的小波动之和，中间高、两边低 & 偏离平均不超过 1 个标准差的约占 $68\%$ & \ref{ch:project-planning}\\
+阶乘 $n!$ & $1\times2\times\cdots\times n$，也就是 $n$ 件东西的排法有几种 & $4!=24$ & \ref{ch:bellman-held-karp}\\
+收敛 & 越来越靠近某个数，想多近就有多近 & $1,\frac12,\frac14,\cdots$ 收敛到 0 & \ref{ch:projected-dual-ascent}\\
+概率 & 0 到 1 之间的数：长期来看，占几成 & 掷一枚硬币，正面是 $0.5$ & \ref{ch:neighborhood-search}\\
+指数 $e^{-x}$ & $x$ 每加 1，就降到原来的约 $37\%$ & $e^{-0.5}\approx0.61$ & \ref{ch:neighborhood-search}\\
+导数 $f'$ & 再加一点点，变化有多快；也就是曲线在那一点的斜率 & $x^2$ 的导数是 $2x$，在 $x=3$ 处是 6 & \ref{ch:nonlinear-programming}\\
+梯度 & 变量有好几个时，把各方向的导数排成一列 & $x^2+3y$ 在 $(1,0)$ 处是 $(2,3)$ & \ref{ch:nonlinear-programming}\\
+凸函数 & 曲线上任取两点，连线都不在曲线下方；局部最低就是全局最低 & $x^2$ 是凸的，$\sqrt x$ 不是 & \ref{ch:nonlinear-programming}\\
+%@ f"$0.3\\times2+0.7\\times4={.3*2+.7*4:.1f}$"
+期望 & 每个结果乘以概率，再相加，就是平均 & $0.3\times2+0.7\times4=3.4$ & \ref{ch:decision-analysis}\\
+几何平均 & $n$ 个数相乘，再开 $n$ 次方；用来平均倍数 & 2 和 8 的几何平均是 4 & \ref{ch:decision-analysis}\\
+$95\%$ 分位数 & 有 $95\%$ 的时候不会超过的那个数 & 平均 36 件的泊松分布，是 46 & \ref{ch:stochastic-robust}\\
+泊松分布 & 互不相干、随时可能到来的请求，一段时间里来几个 & 平均 36 个时，标准差是 $\sqrt{36}=6$ & \ref{ch:inventory}\\
+等比级数 & 每一项都是前一项的 $\rho$ 倍；$0<\rho<1$ 时，$1+\rho+\rho^2+\cdots=\frac1{1-\rho}$ & $1+\frac12+\frac14+\cdots=2$ & \ref{ch:queueing}\\
+\bottomrule
+\end{tabularx}
+\end{booktable}
+%@ f"是 {stock.reorder_point(36,.95)[0]}"
 
 \clearpage
 \subsection{算法速查}

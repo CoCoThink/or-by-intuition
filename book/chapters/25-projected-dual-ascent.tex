@@ -6,6 +6,9 @@
 六条业务抢八根光纤时，每根光纤都有一条容量约束，要同时调八个价格，割线法不够用了。
 好在规则出奇地简单：\textbf{这根光纤超载就涨价，有空闲就降价，降到 0 为止。}
 
+\recap{\chapref{lagrangian-relaxation}：罚款单价不为负时，$L(\lambda)$ 总是下界，要找的是最高的那一个。
+序章给 A–B 标价 4、C–E 标价 2，得到的界是 53，与方案丙相等，所以这是一组最优价格。本章从全 0 出发，看怎样自己找到它。}
+
 \subsection{把容量约束换成八个价格}
 
 每条业务 $d$ 选一条路 $p_d$，光纤 $e$ 上的业务数不超过 $W=2$，目标是总长度最小。
@@ -40,10 +43,18 @@ L(\boldsymbol\lambda)\ \le\ 47+\sum_eg_e\lambda_e.
 \label{eq:subgradient-bound}
 \end{equation}
 右边是关于价格的一次式，画出来是一个平面，$L$ 处处不高于它。例如 $\lambda_{AB}=4$，$\lambda_{CE}=2$ 时，右边是 $47+2\times4-1\times2=53$，与序章算出的界正好相等。
-反过来看：某组价格的界若比 47 高，它的 $\sum_eg_e\lambda_e$ 必定大于 0，从 0 走向它的方向与 $\vect g$ 的夹角不到 $90^\circ$。
-\textbf{$g$ 不一定指着最优价格，但沿它走一小步，总会离最优价格更近。}
 
-$L$ 与上一章的包络线一样有折角，折角处斜率不唯一，所以 $g$ 不叫梯度，叫\term{subgradient}{次梯度}。
+拿这组最优价格来检验 $\vect g$ 指的方向。A–B 应当涨到 4，$g_{AB}=+2$，说对了；C–E 应当涨到 2，$g_{CE}=-1$，却说要降，说反了。
+可是把各根光纤合在一起，$\sum_eg_e\lambda_e=2\times4-1\times2=6$ 是正数，说对的分量更重。
+这不是运气：界比 47 高的任何一组价格，由式~\eqref{eq:subgradient-bound} 都必有 $\sum_eg_e\lambda_e>0$。
+沿 $\vect g$ 走 $0.5$ 试试，A–B 涨到 1，B–E 涨到 $0.5$，其余想降也已经是 0。到最优价格还差多少，用“各分量之差的平方和”来量：
+%@ (lambda lam: f"={sum((lam[e]-{('A','B'):4,('C','E'):2}.get(e,0))**2 for e in LENGTH):.2f}")(capacity_dual(L,DEMANDS,W,lambda k:.5,2)[1][1][3])
+\[
+\text{出发时}\ \ 4^2+2^2=20,\qquad\text{走一步后}\ \ (4-1)^2+0.5^2+2^2=13.25.
+\]
+\textbf{$\vect g$ 不一定指着最优价格，但沿它走一小步，总会离最优价格更近。}章末的选读证明这一点总成立。
+
+$L$ 与上一章的包络线一样有折角，折角处斜率不唯一。光滑时，各个方向的斜率排成一列叫梯度；这里有折角，所以 $g$ 叫\term{subgradient}{次梯度}。
 
 走一步后，价格可能变成负数，而价格必须非负，那就拉回到 0：
 \begin{equation}
@@ -95,7 +106,7 @@ d5 走 B–D–F 与 B–E–F 都是 10，按字母序取前者。d1 到 d6 的
 \end{booktable}
 \begin{itemize}
 \item \textbf{固定步长}会在最优价格附近来回跨过去，停不下来。步长 1 在这里碰巧踩中 53，因为存在一组全为整数的最优价格；步长 0.3 踩不中，停在 52.90。
-\item \textbf{递减步长}满足两个条件时，理论上保证收敛：$\alpha_k$ 趋于 0，全部加起来却是无穷大。
+\item \textbf{递减步长}满足两个条件时，价格会越来越靠近最优，想多近就有多近（叫作\textbf{收敛}）：$\alpha_k$ 趋于 0，全部加起来却是无穷大。
 不趋于 0，就会像固定步长那样来回跨；总和有限，就可能半路走不动。
 例如取 $1/k^2$，$1+\frac14+\frac19+\cdots\approx1.64$，A–B 的负载最多 4，每轮最多涨 $2\alpha_k$，跑再多轮也涨不到 $3.3$，而最优价格是 4。
 %@ (lambda b,r: "涨不到 $3.3$" if max(x[4]['A','B'] for x in r)==4 and b<51.5 and r[-1][3]['A','B']<3.3 else "错")(*capacity_dual(L,DEMANDS,W,lambda k:1/k**2,2000))
@@ -115,7 +126,7 @@ $\|\vect g\|^2$ 是各光纤 $g_e$ 的平方和。这个式子可以这样理解
 对偶给出的是价格，不是方案。第 1 轮的六条路总长 47，低于最优值，正因为它们不可行。
 从价格得到可行解，常用三种办法：
 \begin{itemize}
-\item \textbf{按价格重排。}用“长度 + 价格”作为边长做一次首次命中，拥挤的光纤会留给绕不开的业务。
+\item \textbf{按价格重排。}逐条业务按“长度 + 价格”选最短的、还有空位的路，放下就占住。拥挤的光纤因为贵，会留给绕不开的业务。
 \item \textbf{收集候选。}把各轮出现过的路存起来，最后在这个小集合里求整数规划。
 第 2 轮出现了 A–C–E，A–B 的价格涨到 4 以后又出现 A–C–D，方案丙需要的路就齐了。
 \item \textbf{边升边修。}每隔几轮对当前方案做一次修补，记录最好的可行解，同时更新上界，供 Polyak 步长使用。
@@ -128,7 +139,7 @@ $\|\vect g\|^2$ 是各光纤 $g_e$ 的平方和。这个式子可以这样理解
 \end{idea}
 
 \begin{proofbox}[title={{\symboliconfont ★} 选读：为什么会越来越接近最优价格}]
-设 $\boldsymbol\lambda^*$ 是最优价格，用 $\|\boldsymbol\lambda^k-\boldsymbol\lambda^*\|^2$（各分量之差的平方和）衡量还有多远。
+设 $\boldsymbol\lambda^*$ 是最优价格，$\boldsymbol\lambda^k$ 是第 $k$ 轮的价格。照正文的办法，用各分量之差的平方和 $\|\boldsymbol\lambda^k-\boldsymbol\lambda^*\|^2$ 衡量还有多远；$\vect g^\top\boldsymbol\lambda$ 就是 $\sum_eg_e\lambda_e$。
 投影把负数拉回 0，而 $\boldsymbol\lambda^*$ 的分量都不为负，所以投影只会更近，不会更远。不计投影，走一步之后的距离用 $(a+b)^2=a^2+2ab+b^2$ 逐项展开：
 \[
 \|\boldsymbol\lambda^{k+1}-\boldsymbol\lambda^*\|^2\le\|\boldsymbol\lambda^k-\boldsymbol\lambda^*\|^2

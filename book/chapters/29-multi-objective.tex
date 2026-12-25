@@ -7,6 +7,8 @@ A–C–D–F 最便宜，费用 6，长 17；A–B–E–F 最短，长 12，�
 两个部门各有一个“最好”，谁也说服不了谁。
 算法能做的是先把\textbf{肯定不该选的}全部排除，再把剩下的取舍摆到桌面上。
 
+\recap{\chapref{multi-label}的支配：两项都不比别人差，就可以把别人淘汰。\chapref{lagrangian-relaxation}的单价 $\lambda$：把长度折算成钱，两个指标就合成一个数。}
+
 \subsection{哪些方案可以直接淘汰？}
 
 A 到 F 共有 8 条路，按（费用，长度）画出来：
@@ -104,7 +106,7 @@ $M$ 太大也有坏处：数值跨度过大会让求解器的误差盖住第二�
 \[
 \text{费用}-u_1+o_1=8,\qquad \text{长度}-u_2+o_2=13,\qquad \min\ w_1u_1+w_2u_2.
 \]
-只罚超出，不管富余。这叫\term{goal}{目标规划}，约束和目标都是一次式，照样能交给线性或整数规划。前沿上的四条路是
+$w_1,w_2$ 表示两种超出各有多要紧。只罚超出，不管富余。这叫\term{goal}{目标规划}，约束和目标都是一次式，照样能交给线性或整数规划。前沿上的四条路是
 %@ (lambda F: ["费用超出 $u_1$ & "+" & ".join(str(max(0,c-8)) for c,_ in F), "长度超出 $u_2$ & "+" & ".join(str(max(0,l-13)) for _,l in F)])(pareto([(length(C,q),length(L,q)) for q in simple_paths(L,'A','F')]))
 \begin{booktable}
 \begin{tabular}{@{}lcccc@{}}

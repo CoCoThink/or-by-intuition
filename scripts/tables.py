@@ -768,7 +768,7 @@ def t_weights():
 @table('descend', 'cccccccl', ['步长', *[f'第 {k} 步' for k in (0, 1, 2, 3, 5, 10)], '走势'])
 def t_descend():
     note = {.1: '慢慢靠近', .3: '很快到位', .5: '来回跨过，越跨越小', .7: '越跨越远'}
-    return [[f(a), *[f(convex.descend(lambda x: 3 * x - 18, 0, a, 10)[k]) for k in (0, 1, 2, 3, 5, 10)], t] for a, t in note.items()]
+    return [[f(a), *[f(convex.descend(lambda x: 3 * x - 18, 0, a, 10)[k]).replace('-', '$-$') for k in (0, 1, 2, 3, 5, 10)], t] for a, t in note.items()]
 
 
 @table('barrier', 'crrrr', [r'$\mu$', '$(x_1,x_2)$', '利润', '价格给出的上界', '差'])

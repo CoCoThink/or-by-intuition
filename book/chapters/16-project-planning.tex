@@ -6,11 +6,27 @@
 客户问：最快几天能通？拖一天会怎样？加钱能不能提前？
 七道工序加起来要 23 天，可是有些可以并行，答案显然比 23 少。少到多少，由谁决定？
 
+\recap{\chapref{dijkstra}的最短路，每座城市只记一个数，沿着边往前推。本章在工序之间做同样的事，只是把“最短”换成“最长”。}
+
 \subsection{顺着推一遍，再倒着推一遍}
 
 \begin{booktable}
 \input{generated/tab-tasks}
 \end{booktable}
+把“谁要等谁”画成箭头，就得到图~\ref{fig:task-net}。
+
+%@ (lambda r: [f"最早 {r[1][j]}，最晚 {r[2][j]}" for j in TASKS])(schedule.critical_path(TASKS))
+\begin{bookfigure}{fig:task-net}{箭头表示“要等前一道做完”。框里是天数，下面是最早和最晚开始的日子；粗线是关键路径}{七道工序的先后关系图，标出天数、最早与最晚开始时间}
+\begin{tikzpicture}[x=39mm,y=13mm,font=\footnotesize,task/.style={draw=flowcolor,fill=white,rounded corners=2pt,align=center,minimum width=25mm,minimum height=9.5mm,line width=.8pt},key/.style={task,draw=datacolor,line width=1.6pt}]
+\node[key] (a) at (0,1) {\textbf{a} 勘察 2 天\\最早 0，最晚 0};\node[task] (b) at (0,-1) {\textbf{b} 采购 6 天\\最早 0，最晚 1};
+\node[key] (c) at (1,1) {\textbf{c} 敷设 5 天\\最早 2，最晚 2};\node[task] (d) at (1,0) {\textbf{d} 改造 3 天\\最早 2，最晚 4};
+\node[task] (e) at (2,-1) {\textbf{e} 安装 2 天\\最早 6，最晚 7};\node[key] (f) at (2,1) {\textbf{f} 熔接 2 天\\最早 7，最晚 7};
+\node[key] (g) at (3,0) {\textbf{g} 联调 3 天\\最早 9，最晚 9};
+\draw[datacolor,line width=1.6pt,->] (a)--(c);\draw[datacolor,line width=1.6pt,->] (c)--(f);\draw[datacolor,line width=1.6pt,->] (f)--(g);
+\draw[flowcolor,->] (a)--(d);\draw[flowcolor,->] (b)--(e);\draw[flowcolor,->] (d)--(e);\draw[flowcolor,->] (e)--(g);
+\end{tikzpicture}
+\end{bookfigure}
+
 先看“最早开始”。没有紧前工序的从第 0 天开始；其余的要等紧前工序全部做完，取最晚的那个。
 例如 e 要等 b 和 d：b 第 6 天完，d 第 $2+3=5$ 天完，所以 e 最早第 6 天开始。一路推下去，g 第 9 天开始，第 12 天做完。
 %@ f"最快 {schedule.critical_path(TASKS)[0]} 天"
@@ -18,10 +34,14 @@
 
 再倒着推“最晚开始”：要在第 12 天完工，每道工序最晚什么时候必须动手？
 g 要 3 天，最晚第 9 天开始；e 必须在 g 之前做完，最晚第 7 天开始；b 必须在 e 之前做完，最晚第 1 天开始。
-有几道紧后工序时，取最早的那个要求。
+有几道紧后工序时，取最早的那个要求。写成式子，$i\to j$ 表示 $j$ 要等 $i$ 做完：
+\[
+\text{最早}_j=\max_{i\to j}\big(\text{最早}_i+\text{天数}_i\big),\qquad
+\text{最晚}_i=\min_{i\to j}\text{最晚}_j-\text{天数}_i.
+\]
 
 两者之差叫\textbf{机动时间}，也就是可以拖而不影响完工的天数。机动时间为 0 的有 a、c、f、g，连起来正好从头到尾，叫\term{critical-path}{关键路径}。
-图~\ref{fig:gantt} 把它们画在时间轴上。
+图~\ref{fig:gantt} 换一种画法，把工序放到时间轴上，横条的长度就是天数。
 \rerun{tasks}
 
 \begin{bookfigure}{fig:gantt}{实心条是最早的排法，深色的是关键工序；虚线框是可以往后拖的余地}{七道工序的甘特图，关键工序 a、c、f、g 首尾相接到第 12 天}
@@ -72,13 +92,21 @@ g 要 3 天，最晚第 9 天开始；e 必须在 g 之前做完，最晚第 7 �
 
 \subsection{天数说不准的时候}
 
-采购可能 4 天到货，也可能拖到 10 天。常见的做法叫 \term{pert}{计划评审技术}（PERT）：每道工序估三个数，乐观 $a$、最可能 $m$、悲观 $b$，再用
+采购可能 4 天到货，也可能拖到 10 天。常见的做法叫 \term{pert}{计划评审技术}（PERT）：每道工序估三个数，乐观 $a$、最可能 $m$、悲观 $b$，最可能的算四份，两头各算一份：
 \[
-\text{平均天数}=\frac{a+4m+b}6,\qquad \text{方差}=\Big(\frac{b-a}6\Big)^2.
+\text{平均天数}=\frac{a+4m+b}6.
 \]
-b 估成 4、5.5、10，平均是 $(4+22+10)/6=6$ 天。各道工序的平均值都与前面的表相同，所以关键路径上的平均工期还是 12 天，
+b 估成 4、5.5、10，平均是 $(4+22+10)/6=6$ 天。各道工序的平均值都与前面的表相同，所以关键路径上的平均工期还是 12 天。
+
+只有平均数还不够，还要知道会偏离多远。\textbf{方差}专门量这个：每次偏离平均多少，先平方，再取平均；把它开平方，单位变回“天”，叫\textbf{标准差}。
+这个方法约定每道工序的标准差是 $(b-a)/6$。几道互不影响的工序接在一起，\textbf{方差可以相加，标准差不能}。
 %@ f"$\\frac{{{Fraction(sum(schedule.three_point(*GUESS[j])[1] for j in 'acfg')).limit_denominator(100)}}}".replace('/','}{')
-方差是 a、c、f、g 四项之和，等于 $\frac{7}{9}$，标准差约 $0.88$。把总天数近似看成正态分布，就能回答“13 天内完工有多大把握”。
+关键路径上 a、c、f、g 的方差合计 $\frac{7}{9}$，所以标准差是 $\sqrt{7/9}\approx0.882$ 天。
+
+许多互不影响的小波动加在一起，总和大多呈中间高、两边低的钟形，叫\textbf{正态分布}。
+它只由平均和标准差两个数决定，偏离平均几个标准差以内有多大可能，都能查表。例如不超出一个标准差的约占 68\%。
+%@ f"查表得 {100*schedule.normal_cdf(1/(7/9)**.5):.0f}\\%"
+“13 天内完工”，就是比平均最多晚 1 天，合 $1/0.882\approx1.13$ 个标准差，查表得 87\%。
 
 可是这样算出来的把握偏大。拿它与仿真比一比：每次随机抽取七道工序的天数，重算一遍工期，重复两万次。
 \begin{booktable}
@@ -86,6 +114,7 @@ b 估成 4、5.5、10，平均是 $(4+22+10)/6=6$ 天。各道工序的平均值
 \end{booktable}
 公式只盯着 a–c–f–g 这一串。实际上 b 一拖，b–e–g 就可能反超，变成最长的一串。
 \textbf{工期是几条路里最长的那条，几个随机数取最大，平均下来总比各自的平均数大。}
+看一个最小的例子：两条路各有一半可能是 10 天，一半可能是 14 天，平均都是 12 天。四种搭配里，只有两条都是 10 天时工期才是 10，其余三种都是 14，平均 $(10+14+14+14)/4=13$ 天。
 %@ f"平均工期是 {EXP['plan_simulation'][0][1]:.1f} 天"
 仿真的平均工期是 12.2 天，不是 12 天。平行的分支越多、长度越接近，低估得越厉害。
 

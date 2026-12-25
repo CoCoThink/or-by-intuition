@@ -2,8 +2,9 @@
 \addcontentsline{toc}{section}{写给谁，怎么读}
 \markboth{写给谁，怎么读}{写给谁，怎么读}
 \noindent\textbf{适合谁。}本书写给要解决选路、排序、分配这类问题的工程师和学生。
-会读简单的 Python，知道什么是图、什么是不等式，就可以开始。
+会读简单的 Python，会解一元一次方程，知道什么是不等式，就可以开始。
 不要求学过运筹学；线性规划、对偶、动态规划、排队和博弈都从小例子讲起。
+概率、导数、矩阵这几样工具，第一次用到时当场讲；想不起来，就查附录~\ref*{app:reference}的“数学小抄”。
 
 \noindent\textbf{读完能做到什么。}把一个实际问题写成变量、约束和目标，手算单纯形法和分支定界；
 认出最大流、运输、指派、工期、排序、背包这些有现成解法的问题；
@@ -12,17 +13,20 @@
 数据不确定或有人与你对着干时，选一个合适的准则；最后比较光网络路由的两条技术路线，为自己的场景选一条。
 
 \begin{booktable}
-\begin{tabularx}{\linewidth}{@{}p{22mm}p{52mm}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{22mm}p{60mm}X@{}}
 \toprule
 路线 & 读哪些章 & 适合什么情况\\\midrule
 通读 & 序章起，按顺序 & 想系统学一遍。后面的章会反复用到前面的结果\\
 运筹基础 & \ref{ch:variables-constraints-objective}–\ref{ch:dijkstra}、\ref{ch:minimum-spanning-tree}–\ref{ch:dynamic-programming}、\ref{ch:nonlinear-programming}–\ref{ch:matrix-games} 章 & 补一门运筹学入门课\\
-精确算法 & \ref{ch:variables-constraints-objective}–\ref{ch:dijkstra}、\ref{ch:max-flow-min-cut}、\ref{ch:dynamic-programming}–\ref{ch:projected-dual-ascent}、\ref{ch:column-generation} 章 & 关心最优性和界\\
-启发式 & \ref{ch:variables-constraints-objective}、\ref{ch:dynamic-programming}、\ref{ch:bellman-held-karp}、\ref{ch:neighborhood-search}–\ref{ch:multi-objective}、\ref{ch:ksp-pipeline} 章 & 问题太大，先要一个好解\\
-光网络 & 序章、\ref{ch:dijkstra}、\ref{ch:a-star}、\ref{ch:k-shortest-paths}、\ref{ch:multi-label}、\ref{ch:rwa-rsa-problem}–\ref{ch:choosing-a-route} 章 & 直接做 RWA／RSA。业务随到随走时加读 \ref{ch:queueing}、\ref{ch:markov-decision}\\
+精确算法 & \ref{ch:variables-constraints-objective}–\ref{ch:dijkstra}、\ref{ch:a-star}、\ref{ch:minimum-spanning-tree}、\ref{ch:max-flow-min-cut}、\ref{ch:dynamic-programming}–\ref{ch:projected-dual-ascent}、\ref{ch:column-generation} 章 & 关心最优性和界\\
+启发式 & \ref{ch:variables-constraints-objective}、\ref{ch:dijkstra}、\ref{ch:k-shortest-paths}、\ref{ch:dynamic-programming}、\ref{ch:bellman-held-karp}、\ref{ch:neighborhood-search}–\ref{ch:multi-objective}、\ref{ch:rwa-rsa-problem}、\ref{ch:ksp-pipeline} 章 & 问题太大，先要一个好解\\
+光网络 & 序章、\ref{ch:variables-constraints-objective}、\ref{ch:linear-programming-duality}、\ref{ch:dijkstra}、\ref{ch:a-star}、\ref{ch:k-shortest-paths}、\ref{ch:multi-label}、\ref{ch:neighborhood-search}、\ref{ch:adaptive-large-neighborhood}、\ref{ch:rwa-rsa-problem}–\ref{ch:choosing-a-route} 章 & 直接做 RWA／RSA。业务随到随走时加读 \ref{ch:queueing}、\ref{ch:markov-decision}\\
 \bottomrule
 \end{tabularx}
 \end{booktable}
+
+\noindent\textbf{跳着读怎样接上。}每章开头有一段“接着用”，复述本章要用到的旧结论。没读过那一章，先把它当作事实接受，也能往下读；想知道为什么，再翻回去。
+章末用一两句话交代还剩什么问题，下一章从那里接着讲。
 
 \noindent\textbf{三种读法可以叠加。}只读正文，能弄清每个算法为什么成立；跟着“动手算”用纸笔复算，能记住它怎样走；
 运行 \texttt{scripts/show.py} 打印书中任意一张表，再改网络数据重跑，能看出结论在什么条件下会变。
@@ -32,6 +36,11 @@
 “精确算法”指结束时能证明最优的算法；“启发式”指不给这种证明的算法，它找到的解可能恰好最优，只是自己不知道。
 算例的全部数据见附录~\ref*{app:reference}。带 {\symboliconfont ★} 的方框是更完整的证明或推广，第一遍可以跳过；读懂正文不依赖它们。
 
+\noindent\textbf{没有讲什么。}运筹学入门课通常包含的内容，书里都有一章或一节。
+再往前的约束规划、非凸优化与半定规划、多级库存、排队网络、需求预测没有展开；求解器内部的数值技巧只点到为止。
+光网络部分只保留影响算法设计的物理约束，不讨论器件与传输损伤的建模。
+
+\clearpage
 \noindent\textbf{先认几个记号。}公式里反复出现的符号不多。遇到长式子，先看“对谁求和、对谁取最小”，再代一组数进去，多半就读懂了。
 \begin{booktable}
 \begin{tabularx}{\linewidth}{@{}p{27mm}p{58mm}X@{}}
@@ -50,6 +59,17 @@ $\log_2n$ & $n$ 反复对半分，分几次剩下 1 & $\log_28=3$，$\log_2 10^6
 \end{booktable}
 下标只是编号：$\ell_e$ 是光纤 $e$ 的长度，$\ell_p$ 是整条路 $p$ 的长度，等于沿途 $\ell_e$ 之和。
 
-\noindent\textbf{没有讲什么。}运筹学入门课通常包含的内容，书里都有一章或一节。
-再往前的约束规划、非凸优化与半定规划、多级库存、排队网络、需求预测没有展开；求解器内部的数值技巧只点到为止。
-光网络部分只保留影响算法设计的物理约束，不讨论器件与传输损伤的建模。
+\noindent\textbf{拿一个长式子练手。}第一次见到下面这样的式子，多半想跳过去：
+\[
+\sum_d\ \min_p\Big[\ell_p+\sum_{e\in p}\mu_e\Big]\ -\ 2\sum_e\mu_e.
+\]
+从最里面往外读，一层只管一件事：
+\begin{enumerate}
+\item $\sum_{e\in p}\mu_e$：先固定一条路 $p$，把沿途每根光纤的过路费 $\mu_e$ 加起来。
+\item $\ell_p+{}$：再加上这条路的长度，就是走它的总价。
+\item $\min_p$：让 $p$ 换遍所有的路，留下最小的总价。例如两条路长 12 和 14，过路费是 4 和 2，总价都是 16，最小值就是 16。
+\item $\sum_d$：每条业务各算一个最小总价，再加起来。
+\item $-\,2\sum_e\mu_e$：每根光纤最多收两份过路费，把它们全部扣掉。
+\end{enumerate}
+%@ f"$65-12={sum(int(priced_len(d, {('A','B'):4,('C','E'):2})) for d in DEMANDS)-12}$"
+下一页的序章会一步一步算出它：六条业务合计 65，过路费最多 12，$65-12=53$。\chapref{linear-programming-duality}再把它写成这个式子。

@@ -7,6 +7,9 @@
 好在最优解里用到的路很少。\term{colgen}{列生成}从一条路都没有开始，只把\textbf{确实有用的路}逐批加进来，
 并在适当的时候证明：没加进来的那些，加进来也没有用。
 
+\recap{\chapref{linear-programming-duality}：每条约束配一个价格，合规的价格都给出下界，最优时两边相等。\chapref{simplex-method}的检验数：一个变量增加 1，目标改变多少。
+\chapref{projected-dual-ascent}：给光纤标过路费，各业务走综合价最低的路，也得到下界。}
+
 \subsection{先去掉波长编号}
 
 只求下界，可以放松一点：每根光纤最多承载 $W$ 条业务，暂时不管波长是否一致。
@@ -130,3 +133,6 @@ A–B 的过路费涨到 91：再多一份容量，就能多放下 d3，省掉�
 \end{idea}
 
 \chapterchecks{column-generation}
+
+\par\smallskip
+下界有了，能执行的方案从哪里来？下一章讲业界最常用的一条流水线，并用这个下界检验它。

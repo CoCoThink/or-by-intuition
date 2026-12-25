@@ -5,6 +5,8 @@
 上一章给出了思路。本章把 A 到 F 的例子一步步算完，再处理点分离和风险组两种变化。
 手边备好图~\ref{fig:six-net}，跟着填表。
 
+\recap{\chapref{disjoint-paths}的做法：先求最短路，建残量图，再求一次最短路，最后把方向相反的弧抵消、重新拼接。A 到 F 的答案是 27。}
+
 \subsection{Bhandari：在有负边的网上扫描}
 
 \noindent\textbf{第一步，}求最短路 A→B→E→F，长 12。
@@ -124,3 +126,6 @@ M 停电时两条路一起断。要防住它，把每座中间城市 $v$ 拆成�
 \end{itemize}
 
 \chapterchecks{disjoint-paths-worked}
+
+\par\smallskip
+一对路靠“允许退回”找到了。若题目改成“长度不超过 13，尽量便宜”，到每座城市只记一个最好的数就不够用了。下一章让每个节点同时保留几种走法。

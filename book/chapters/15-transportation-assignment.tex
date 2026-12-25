@@ -9,6 +9,9 @@
 \end{booktable}
 总存量 10，总缺口也是 10，每块板卡都要派出去，问题只在于\textbf{谁供给谁}。这叫\term{transport}{运输问题}。
 
+\recap{\chapref{linear-programming-duality}的标价：价格守住规矩，就给出一个界，与手里的方案碰头就证明了最优。
+\chapref{max-flow-min-cut}的残量图：沿反向弧走，表示把先前送的退回一些。}
+
 \subsection{总用最便宜的一条线，会逼出最贵的一条}
 
 先试最顺手的办法：挑运费最低的一格，能送多少送多少，再挑剩下最低的。
@@ -28,7 +31,7 @@ F→E 便宜，却不该先用满：F 离 D 也只有 4，而 D 对别人来说�
 
 \subsection{怎样知道不能再省了：给每座城市定个价}
 
-设想在各地都能买卖板卡。仓库 $i$ 的收购价是 $u_i$，城市 $j$ 的售价是 $v_j$，差价只够付运费：
+设想在各地都能买卖板卡。仓库 $i$ 的收购价是 $u_i$，城市 $j$ 的售价是 $v_j$，从 $i$ 运一块到 $j$ 要 $c_{ij}$。让差价只够付运费：
 \begin{itemize}
 \item 正在用的线路，售价减收购价正好等于运费：$v_j-u_i=c_{ij}$。
 \item 没有用的线路，差价不应超过运费：$v_j-u_i\le c_{ij}$。超过了，就说明走这条线有利可图，方案还能改进。
@@ -42,7 +45,8 @@ A→B 得 $v_B=3$，A→D 得 $v_D=9$，C→D 得 $u_C=2$，C→E 得 $v_E=7$，
 \[
 A\to E:\,8\le9,\qquad C\to B:\,0\le9,\qquad C\to D:\,6\le7,\qquad F\to B:\,-2\le9.
 \]
-于是 50 最优。理由和\chapref{linear-programming-duality}一样：任何方案的运费，都不低于“各城的售价总额减去各仓的收购总额”，
+于是 50 最优。理由和\chapref{linear-programming-duality}一样：线路全部通过，说明不论怎样送，每块板卡的运费都不低于它两头的差价。
+把十块板卡加起来，售价按各城的缺口算，收购价按各仓的存量算，与谁送给谁无关。所以任何方案的运费，都不低于“售价总额减去收购总额”，
 %@ (lambda d: (lambda u,v: f"={sum(v[j]*n for j,n in SHORT.items())}-{sum(u[i]*n for i,n in STOCK.items())}={sum(v[j]*n for j,n in SHORT.items())-sum(u[i]*n for i,n in STOCK.items())}$")(*flows.cell_prices(d[0], d[2][1], 'A')))(tables.depot())
 也就是 $(2\times3+4\times9+4\times8)-(3\times3+3\times5)=74-24=50$。这些价格就是对偶变量，这种检查法叫\textbf{位势法}。
 
@@ -83,7 +87,7 @@ A\to E:\,8\le9,\qquad C\to B:\,0\le9,\qquad C\to D:\,6\le7,\qquad F\to B:\,-2\le
 先挑最小的格子：乙去 D（2），甲去 E（3），丙去 C（3），最后丁只剩 B（9），合计 17。
 
 更好的办法从一个观察开始：\textbf{某一行同时减去一个数，谁去哪里最好不会变}，因为每个人总要去一处，总时间恰好少那么多。列也一样。
-那就先让每行减去最小的数，再让每列减去最小的数：
+那就先让每行减去最小的数，再让每列减去最小的数，一直减到不能再减：
 \[
 \underset{\text{原表}}{\begin{pmatrix}8&5&7&3\\7&3&2&9\\4&3&7&5\\9&8&5&9\end{pmatrix}}
 \ \xrightarrow{\ \text{各行减 }3,2,3,5\ }\
@@ -93,15 +97,16 @@ A\to E:\,8\le9,\qquad C\to B:\,0\le9,\qquad C\to D:\,6\le7,\qquad F\to B:\,-2\le
 \]
 一共减掉 $3+2+3+5+1=14$。剩下的数都不是负数，所以任何派法都不少于 14 小时。如果能在 0 上凑出一人一处，就正好 14。
 
-可是乙和丁的 0 都只在 D 列，两个人抢一处，凑不出来。于是调价：D 太抢手，让它涨 1；乙、丁各自的底价相应提高 1，好让他们看到别的选择。
-也就是乙、丁两行再减 1，D 列加回 1：
+可是乙和丁的 0 都只在 D 列，两个人抢一处，凑不出来。D 太抢手，就让它涨价：D 列每个数加 1。
+这时乙、丁两行里最小的数都变成了 1，又可以各减 1：
 \[
 \begin{pmatrix}4&2&5&0\\3&\mathbf0&0&6\\0&0&5&2\\2&2&0&3\end{pmatrix}
 \qquad\text{又减掉 }1+1-1=1,\ \text{下界升到 }15.
 \]
 %@ (lambda r: [f"下界升到 }}{sum(r[2])+sum(r[3])}", "甲去 E、乙去 C、丙去 B、丁去 D" if [ 'BCDE'[j] for j in r[1]]==list('ECBD') else "错"])(flows.assign(HOURS))
-乙多了一个 0。甲去 E、乙去 C、丙去 B、丁去 D，全都落在 0 上，$3+3+4+5=15$，等于下界，所以最优。
-这叫\term{hungarian}{匈牙利算法}：不断调价，直到在 0 上配得齐。
+为什么是涨 1？涨到乙、丁两人里有谁看到另一个同样便宜的去处为止：乙去 C 原来是 1，正好追平。
+现在乙多了一个 0。甲去 E、乙去 C、丙去 B、丁去 D，全都落在 0 上，$3+3+4+5=15$，等于下界，所以最优。
+这叫\term{hungarian}{匈牙利算法}：谁被抢就给谁涨价，直到在 0 上配得齐。每行、每列减掉的数，就是这个问题的对偶价格。
 
 \codefile{hungarian}{指派问题：逐人加入，沿最短增广路改派}
 
@@ -131,3 +136,6 @@ A\to E:\,8\le9,\qquad C\to B:\,0\le9,\qquad C\to D:\,6\le7,\qquad F\to B:\,-2\le
 \codefile{postman}{巡线：奇数城市两两配对，配对之间多走一遍}
 
 \chapterchecks{transportation-assignment}
+
+\par\smallskip
+到这里，网络里流动的是光路和货物。下一章的网络里流动的是时间：哪道工序在前，哪道在后，哪几道一天都拖不得。

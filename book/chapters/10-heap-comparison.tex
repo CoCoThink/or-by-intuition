@@ -5,6 +5,8 @@
 上一章的复杂度表忽略了常数和内存访问。选堆的时候，这两样往往起决定作用。
 本章在同一套 Dijkstra 里只替换队列，先数操作次数，再测时间，最后给出选择办法。
 
+\recap{\chapref{heap-optimization}的计数：入队和减键是上升，每层比 1 次；出队是下沉，二叉堆每层比 2 次；$n$ 个元素约有 $\log_2n$ 层。}
+
 \subsection{先数操作：结果与机器无关}
 
 在 $200\times200$ 的网格图上，从一个角出发求到全部 40,000 个节点的最短路，边权是 1 到 20 的随机整数。
@@ -27,7 +29,7 @@
 
 \subsection{再测时间：三种图，三种结果}
 
-用 C++ 实现七种队列，在三张图上各跑 5 次，取中位数，单位为毫秒：
+用 C++ 实现七种队列，在三张图上各跑 5 次，取中位数（从小到大排好，正中间的那个），单位为毫秒：
 \begin{booktable}
 \input{generated/tab-heap-time}
 \end{booktable}
@@ -103,3 +105,6 @@ Larkin、Sen 与 Tarjan 对多种优先队列做过系统实验，结论之一�
 结果记录在 \path{book/data/heap-bench.csv}。换机器重测，数值会变，请重新比较大小关系。}
 
 \chapterchecks{heap-comparison}
+
+\par\smallskip
+堆再快，也只是让每一步便宜一些，该看的节点一个没少。下一章换个方向：利用终点在哪里，少看一些节点。

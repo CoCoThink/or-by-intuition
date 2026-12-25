@@ -56,9 +56,35 @@ x_{uv}=\begin{cases}1,&\text{路从 }u\text{ 直接走到 }v,\\0,&\text{否则�
 前一种叫\textbf{弧模型}，变量少、约束多；后一种叫\textbf{路径模型}，约束少，变量却可能多得写不下。
 \chapref{column-generation}的列生成就是为了对付后一种麻烦。
 
+\subsection{硬约束和软愿望要分开写}
+
+一条路的模型写完了。像序章那样同时有许多业务时，还得想清楚：放不下怎么办？
+“每根光纤最多 2 条业务”违反了就开不通，是硬约束。
+“尽量都放下”只是愿望：放不下时，仍想知道最多能放几条。
+常用做法是允许拒绝，但每拒绝一条加一笔罚金 $M$：
+\[
+\min\ \text{总长度}+M\times\text{拒绝条数}.
+\]
+$M$ 要大到“为了省长度而拒绝业务”永远不划算。多大才够？有两种取法：
+\begin{itemize}
+\item \textbf{手里有一个全部放下的方案。}$M$ 比它的总长大就够了：只要拒绝一条，光罚金就不小于 $M$，已经输给它。
+序章的方案乙放下了全部业务，总长 73，所以取 $M=100$ 就够。
+\item \textbf{手里什么都没有。}按最坏情况估计。不重复经过城市的路叫\term{simple-path}{简单路}，六城网上最长的一条是 28，所以六条业务的总长不超过 $6\times28=168$，取 $M$ 大于 168 一定够。
+%@ f"最长的一条是 {max(length(L,p) for a in NODES for b in NODES if a<b for p in simple_paths(L,a,b))}"
+\end{itemize}
+$M$ 也不宜大得离谱。取 $10^9$ 会让目标值里的长度部分被舍入误差淹没，求解器也更容易出数值问题。
+
+\begin{example}
+比较序章的方案甲与方案乙，取 $M=100$：
+\[
+35+100\times2=235,\qquad 73+100\times0=73.
+\]
+方案乙更好。若取 $M=10$，甲变成 $55$，反而胜出：罚金太小，模型就会教算法丢弃业务。
+\end{example}
+
 \subsection{小网可以全部列出来}
 
-不重复经过城市的路叫\term{simple-path}{简单路}。
+模型写好了，怎样求解？最笨的办法是把可行解全部列出来，再挑最好的。
 六城网中从 A 到 F 的简单路一共 8 条，逐条算出长度和费用：
 \begin{booktable}
 \input{generated/tab-routes}
@@ -107,6 +133,7 @@ x_{uv}=\begin{cases}1,&\text{路从 }u\text{ 直接走到 }v,\\0,&\text{否则�
 
 \subsection{精确、近似与启发式：区别在于承诺}
 
+求解的办法很多，按“结束时敢承诺什么”分成三类。最后一列的名字后面各有专门的章节，现在只看前三列：
 \begin{booktable}
 \begin{tabularx}{\linewidth}{@{}p{22mm}p{47mm}Xp{31mm}@{}}
 \toprule
@@ -117,32 +144,8 @@ x_{uv}=\begin{cases}1,&\text{路从 }u\text{ 直接走到 }v,\\0,&\text{否则�
 \bottomrule
 \end{tabularx}
 \end{booktable}
-三类算法经常配合使用。启发式给出上界，松弛给出下界，精确算法用这两个界剪掉不必搜索的部分。
-
-\subsection{硬约束和软愿望要分开写}
-
-“每根光纤最多 2 条业务”违反了就开不通，是硬约束。
-“尽量都放下”只是愿望：放不下时，仍想知道最多能放几条。
-常用做法是允许拒绝，但每拒绝一条加一笔罚金 $M$：
-\[
-\min\ \text{总长度}+M\times\text{拒绝条数}.
-\]
-$M$ 要大到“为了省长度而拒绝业务”永远不划算。多大才够？有两种取法：
-\begin{itemize}
-\item \textbf{手里有一个全部放下的方案。}$M$ 比它的总长大就够了：只要拒绝一条，光罚金就不小于 $M$，已经输给它。
-序章的方案乙放下了全部业务，总长 73，所以取 $M=100$ 就够。
-\item \textbf{手里什么都没有。}按最坏情况估计。六城网上任何简单路都不超过 28，六条业务的总长不超过 $6\times28=168$，取 $M$ 大于 168 一定够。
-%@ f"不超过 {max(length(L,p) for a in NODES for b in NODES if a<b for p in simple_paths(L,a,b))}"
-\end{itemize}
-$M$ 也不宜大得离谱。取 $10^9$ 会让目标值里的长度部分被舍入误差淹没，求解器也更容易出数值问题。
-
-\begin{example}
-比较序章的方案甲与方案乙，取 $M=100$：
-\[
-35+100\times2=235,\qquad 73+100\times0=73.
-\]
-方案乙更好。若取 $M=10$，甲变成 $55$，反而胜出：罚金太小，模型就会教算法丢弃业务。
-\end{example}
+三类算法经常配合使用。启发式找到一个好解，给出上界；先放掉几条难守的约束再求解，给出下界（这叫松弛，\chapref{integer-programming}细讲）；
+精确算法拿两个界一比，就能跳过不可能更好的部分。
 
 \chapterchecks{variables-constraints-objective}
 
